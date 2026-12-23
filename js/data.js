@@ -18,7 +18,10 @@ export const COURSES = [
 export const CARS = [
   { id: 'tora', name: '범', kind: '미드십', eng: { eng: 'v10', redline: 8700, idle: 1000, lv: 1 }, vm: 83, a0: 12.6, al: 25.5, nos: 10, gears: 7, paint: [.62, .018, .012], desc: '가볍고 낮다. 코너가 가장 빠르다' },
   { id: 'geum', name: '금강', kind: 'GT', eng: { eng: 'i6', redline: 7200, idle: 850, turbo: true, lv: 1.05 }, vm: 88, a0: 11.4, al: 23.2, nos: 11, gears: 8, paint: [.012, .055, .24], desc: '최고 속도가 가장 높다. 긴 직선용' },
-  { id: 'volt', name: '번개', kind: '전기 해치', eng: { eng: 'ev', redline: 16000, idle: 0, lv: 1 }, vm: 79, a0: 15.5, al: 24.2, nos: 9.5, gears: 1, paint: [.55, .56, .54], desc: '출발과 재가속이 가장 세다' }
+  { id: 'volt', name: '번개', kind: '전기 해치', eng: { eng: 'ev', redline: 16000, idle: 0, lv: 1 }, vm: 79, a0: 15.5, al: 24.2, nos: 9.5, gears: 1, paint: [.55, .56, .54], desc: '출발과 재가속이 가장 세다' },
+  { id: 'je', name: '제비', kind: '경량 쿠페', price: 3000, eng: { eng: 'boxer4', redline: 8200, idle: 950, turbo: true, lv: 1.05 }, vm: 82, a0: 13.4, al: 27.2, nos: 10, gears: 6, regen: 1.35, mass: .85, paint: [.70, .20, .008], desc: '작고 가볍다. 핸들이 가장 날카롭고 니트로가 빨리 찬다' },
+  { id: 'hae', name: '해태', kind: '오프로더', price: 6000, eng: { eng: 'v6', redline: 6800, idle: 700, lv: 1.15 }, vm: 81, a0: 12.4, al: 22.2, nos: 12, gears: 8, mass: 1.6, paint: [.55, .56, .54], desc: '무겁고 단단하다. 니트로가 없어도 웬만한 차는 날려버린다' },
+  { id: 'mae', name: '보라매', kind: '하이퍼카', price: 15000, eng: { eng: 'v10', redline: 9400, idle: 1100, lv: 1.05 }, vm: 93, a0: 14.6, al: 26.4, nos: 12.5, gears: 8, mass: 1, paint: [.15, .025, .32], desc: '모든 면에서 빠르다. 서울에서 가장 비싼 차' }
 ];
 export const PAINTS = [['빨강', [.62, .018, .012]], ['남색', [.012, .055, .24]], ['흰색', [.55, .56, .54]], ['검정', [.012, .012, .014]], ['택시 주황', [.70, .20, .008]], ['청록', [.004, .24, .23]], ['보라', [.15, .025, .32]], ['은색', [.27, .28, .30]]];
 export const RIVALS = [{ n: '을지로', c: 'geum', p: [.70, .20, .008], pl: '서울03 0217' }, { n: '뚝섬', c: 'tora', p: [.004, .24, .23], pl: '서울11 4806' }, { n: '문래', c: 'volt', p: [.012, .012, .014], pl: '서울27 9153' }, { n: '아현', c: 'tora', p: [.55, .56, .54], pl: '서울08 3342' }, { n: '청파', c: 'geum', p: [.15, .025, .32], pl: '서울19 7760' }];
