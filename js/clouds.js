@@ -8,7 +8,7 @@ import { pass } from './water.js';
 const VQ = 'out vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}';
 const raw = (u, fs) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u, vertexShader: VQ, fragmentShader: fs, depthTest: false, depthWrite: false });
 export const C = { t: [], o: [new T.Vector2(), new T.Vector2(), new T.Vector2()], k: 0, row: 0, w: 1536, h: 384, n: 24, steps: 44, ok: 0, name: '' };
-const PRE = { dawn: { cov: .50, den: .9 }, day: { cov: .47, den: 1 }, dusk: { cov: .53, den: .95 }, night: { cov: .44, den: .8 }, rain: { cov: .62, den: .9 }, pre: { cov: .47, den: .85 } };
+const PRE = { dawn: { cov: .50, den: .9 }, day: { cov: .47, den: 1 }, dusk: { cov: .53, den: .95 }, night: { cov: .44, den: .8 }, rain: { cov: .62, den: .9 }, snow: { cov: .66, den: .9 }, pre: { cov: .47, den: .85 } };
 export function initClouds(r) {
   C.r = r; const at = C.atlas = new T.WebGLRenderTarget(528, 528, { depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.UnsignedByteType });
   const gen = raw({}, `precision highp float;precision highp int;in vec2 vUv;out vec4 O;

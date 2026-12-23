@@ -2,7 +2,7 @@
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform vec3 uSunDir,uSunCol,uZen,uHor,uGlow,uAmbU,uAmbD,uCam;
-uniform float uFogD,uFogK,uNight,uTime,uCloud;
+uniform float uFogD,uFogK,uNight,uTime,uCloud,uSnow;float gSn=1.;
 #define PI 3.14159265
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -63,6 +63,7 @@ vec3 envGlass(vec3 r,vec3 p){
   return mix(s,cty,m*.9);
 }
 vec3 pbr(vec3 alb,float rough,float metal,vec3 n,vec3 v,vec3 p,float sh,float ao){
+  if(uSnow>.01){float w=uSnow*gSn*smoothstep(.42,.80,n.y)*(.72+.28*vn(p.xz*.7));alb=mix(alb,vec3(.56,.60,.68),w);rough=mix(rough,.9,w);metal*=1.-w;}
   float nl=max(dot(n,uSunDir),0.),nv=max(dot(n,v),.02);vec3 h=normalize(uSunDir+v+n*1e-3);
   vec3 f0=mix(vec3(.04),alb,metal);float fr=pow(clamp(1.-dot(h,v),0.,1.),5.);vec3 F=f0+(1.-f0)*fr;
   float a=max(rough*rough,.02);float k=(a+1.)*.125+.05;float vis=1./(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));

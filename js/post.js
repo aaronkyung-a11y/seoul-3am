@@ -23,8 +23,8 @@ void main(){vec2 u=vUv,e=1./rs;vec3 p=vp(u);if(p.z>2600.){O=vec4(1.,2600.,0.,1.)
   O=vec4(max(0.,1.-s*R*.19),p.z,0.,1.);}`);
   P.aob = raw({ t: { value: null }, rs: { value: new T.Vector2() } }, `uniform sampler2D t;uniform vec2 rs;void main(){vec2 e=1./rs;vec2 c=textureLod(t,vUv,0.).rg;float s=0.,w=0.;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){vec2 a=textureLod(t,vUv+(vec2(i,j)+.5)*e,0.).rg;float k=max(.001,1.-abs(a.g-c.g)/(c.g*.03+.4));s+=a.r*k;w+=k;}O=vec4(s/w,c.g,0.,1.);}`);
   P.u = { ao: { value: null }, ak: { value: 0 }, sh: { value: .3 }, hz: { value: new T.Vector4(0, 0, 0, 0) }, tS: { value: cur.tS }, tH: { value: cur.tH }, asp: { value: 1 }, t: { value: null }, b: { value: null }, r: { value: null }, ex: { value: 1 }, sat: { value: 1 }, tint: { value: cur.tint }, bl: { value: .10 }, ry: { value: 0 }, tm: U.uTime, sp: { value: 0 }, dm: { value: 0 }, fl: { value: 0 }, rs: { value: new T.Vector2() }, c: { value: new T.Vector2(.5, .5) }, em: { value: 0 }, aa: { value: 0 } };
-  Object.assign(P.u, { dt: { value: null }, iv: { value: new T.Matrix4() }, pv: { value: new T.Matrix4() }, dc: { value: new T.Vector3() }, mb: { value: 0 }, nb: { value: 0 }, nf: { value: new T.Vector2(.3, 9000) } });
-  P.fin = raw(P.u, `uniform sampler2D ao;uniform float ak,sh,asp;uniform vec3 tS,tH;uniform sampler2D t,b,r;uniform highp sampler2D dt;uniform mat4 iv,pv;uniform vec3 dc;uniform float mb,nb;uniform vec2 nf;uniform float ex,sat,bl,ry,tm,sp,dm,fl,em;uniform vec3 tint;uniform vec2 rs,c;uniform float aa;
+  Object.assign(P.u, { dt: { value: null }, iv: { value: new T.Matrix4() }, pv: { value: new T.Matrix4() }, dc: { value: new T.Vector3() }, mb: { value: 0 }, nb: { value: 0 }, sr: { value: new T.Vector2() }, nf: { value: new T.Vector2(.3, 9000) } });
+  P.fin = raw(P.u, `uniform sampler2D ao;uniform float ak,sh,asp;uniform vec3 tS,tH;uniform sampler2D t,b,r;uniform highp sampler2D dt;uniform mat4 iv,pv;uniform vec3 dc;uniform float mb,nb;uniform vec2 nf,sr;uniform float ex,sat,bl,ry,tm,sp,dm,fl,em;uniform vec3 tint;uniform vec2 rs,c;uniform float aa;
 float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11))*ex;return l/(1.+l);}
 vec3 fx(vec2 u){vec2 p=1./rs;vec3 m=texture(t,u).rgb;float M=lm(m),a=lm(texture(t,u+vec2(-1,-1)*p).rgb),b=lm(texture(t,u+vec2(1,-1)*p).rgb),c1=lm(texture(t,u+vec2(-1,1)*p).rgb),d=lm(texture(t,u+vec2(1,1)*p).rgb);float mn=min(M,min(min(a,b),min(c1,d))),mx=max(M,max(max(a,b),max(c1,d)));if(mx-mn<max(.03,mx*.10))return m;vec2 g=vec2(-((a+b)-(c1+d)),(a+c1)-(b+d));float r=max((a+b+c1+d)*.03,.008),k=1./(min(abs(g.x),abs(g.y))+r);g=clamp(g*k,-8.,8.)*p;vec3 A=.5*(texture(t,u+g*(1./3.-.5)).rgb+texture(t,u+g*(2./3.-.5)).rgb),B=A*.5+.25*(texture(t,u-g*.5).rgb+texture(t,u+g*.5).rgb);float l=lm(B);return l<mn||l>mx?A:B;}
 vec3 tmap(vec3 x){x*=ex;const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(B*x,0.,1.);}
@@ -45,7 +45,7 @@ void main(){vec2 u=vUv;vec2 d=u-c;float r2=dot(d,d);vec4 m0=texture(t,u);vec3 a;
   a+=texture(b,u).rgb*bl;if(ry>.001)a+=texture(r,u).rgb*ry;
   a*=1.-smoothstep(.28,1.05,length(vUv-.5)*1.12)*(.42+sp*.32);a=tmap(a*tint);
   float l=dot(a,vec3(.2126,.7152,.0722));a=mix(vec3(l),a,sat);a*=mix(tS,tH,smoothstep(.02,.55,l));a=clamp(a,0.,1.);a=mix(a,a*a*(3.-2.*a),.30);
-  a=mix(a,vec3(.75,.04,.02),dm*smoothstep(.30,.85,length(vUv-.5))*.34);a+=fl;
+  a=mix(a,vec3(.75,.04,.02),dm*smoothstep(.30,.85,length(vUv-.5))*.34);{float e=smoothstep(.62,.0,vUv.y)+.35;a+=vec3(1.,.05,.03)*sr.x*smoothstep(.34,-.04,vUv.x)*e+vec3(.05,.16,1.)*sr.y*smoothstep(.66,1.04,vUv.x)*e;}a+=fl;
   a=pow(max(a,0.),vec3(1./2.2));a+=(hh(gl_FragCoord.xy+fract(tm)*61.)-.5)*.022;O=vec4(a,1.);}`);
 }
 export function resize(w, h) {

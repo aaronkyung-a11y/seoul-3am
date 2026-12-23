@@ -66,7 +66,7 @@ void main(){
   float hh=h21(gl_FragCoord.xy+fract(uTime*7.)*91.);
   if(zn<.5){ // 노면
     vec2 q=vP.xz;float n=vn(q*.55),n2=vn(q*7.),n3=vn(vec2(lat*1.1,s*.012)+3.);
-    alb=vec3(.050,.051,.054)*(.72+.42*n+.26*n2)*(.82+.34*n3);
+    gSn=0.;alb=vec3(.050,.051,.054)*(.72+.42*n+.26*n2)*(.82+.34*n3);
     float pt=h21(floor(vec2(s/23.,(lat+20.)/3.2)));alb*=pt>.90?.84:pt<.06?1.12:1.;            // 땜질한 자국
     float jt=vk>1.5&&vk<2.5?ln((fract(s/24.)-.5)*24.,.11,ps):0.;alb*=1.-.7*jt;                 // 다리 이음새
     bool two=uTwo>.5&&h>6.8;float m=0.;vec3 mc=vec3(.62);float x=abs(lat);
@@ -78,9 +78,13 @@ void main(){
       if(jd<8.4&&jd>1.&&!tun){float z=smoothstep(1.4-ps,1.4+ps,jd)*smoothstep(5.4+ps,5.4-ps,jd);float st=clamp((abs(fract(lat/.95)-.5)*.95-.24)/max(pl,.02)+.5,0.,1.);m=max(m,z*mix(st,.5,smoothstep(.3,.9,pl)));mc=mix(mc,vec3(.66),z);
         if(jd>5.4)m=max(m,ln(jd-7.4,.22,ps)*step(two?-.2:-99.,lat*1.));}
     }
+    if(uSnow>.01&&!tun){ // 눈길: 바퀴 자국은 녹고 사이와 가장자리에 쌓인다
+      float nl2=two?max(1.,floor((h-.5)/3.15)):max(2.,floor(2.*(h-.7)/3.3)),w2=two?(h-.5)/nl2:2.*(h-.7)/nl2,l2=two?(x-.15)/w2:(lat+h-.7)/w2;float dl=abs(l2-floor(l2+.5))*w2;
+      float tr=smoothstep(.95,.25,abs(dl-(w2*.5-.78)));float pt=vn(q*.045)*.5+vn(vec2(lat*.8,s*.07))*.5;float sn=(1.-tr*.80)*smoothstep(.34,.74,pt*.75+vn(q*1.7)*.25);sn=max(sn*.40,.95*smoothstep(h-2.1,h-.5,x+vn(vec2(s*.25,3.))*.9));sn=max(sn,two?.55*smoothstep(1.1,.5,x)*pt*1.6:0.);sn*=mix(1.,.35,step(jd,0.));alb=mix(alb,vec3(.44,.48,.56),clamp(sn,0.,1.)*uSnow);m*=1.-.55*clamp(sn,0.,1.)*uSnow;
+    }
     float ed=uEnd-s;if(abs(ed)<3.2){float ck=mod(floor(lat/.8)+floor(ed/.8),2.);alb=mix(alb,vec3(.7)*ck,1.);m=0.;}
     float wr=.70+.30*vn(vec2(lat*9.,s*2.));alb=mix(alb,mc,m*.80*wr);
-    float pud=smoothstep(.50,.72,vn(q*.085)*.65+vn(q*.31)*.35+uWet*.16);wet*=(.55+.45*pud);if(tun)wet*=.35;rough=mix(.85,.12,wet);alb*=1.-.45*wet;
+    float snd=dot(alb,vec3(.333));float pud=smoothstep(.50,.72,vn(q*.085)*.65+vn(q*.31)*.35+uWet*.16);wet*=(.55+.45*pud);if(tun)wet*=.35;rough=mix(.85,.12,wet);if(uSnow>.01)wet*=smoothstep(.34,.08,snd);alb*=1.-.45*wet;
     vec2 g=(vec2(vn(q*2.7),vn(q*2.7+9.))-.5)*mix(.030,.006,pud);
     N=normalize(vec3(vN.x+g.x,1.,vN.z+g.y));
     vec3 lc=tun?vec3(.95,.98,1.05):uLc;float day=smoothstep(.1,.6,uNight);
