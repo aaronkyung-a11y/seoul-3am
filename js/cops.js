@@ -1,9 +1,9 @@
 /* 경찰 추격: 순찰차의 움직임, 몸싸움, 바리케이드, 수배 단계. 길을 막아 답답하게 하지 않고 옆에서 붙어 위협한다 */
 import { U } from './env.js';
 import { at, RUN } from './course.js';
-import { makeCar } from './carmodel.js';
+import { makeCar, mend } from './carmodel.js';
 import * as AU from './audio.js';
-import { S, P, tr, camS, fx, place, launch, boom } from './game.js';
+import { S, P, tr, camS, fx, place, launch, boom, dentP, dentC, takedown } from './game.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mod = (a, n) => ((a % n) + n) % n, ex = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => mod(a + Math.PI, 6.283185307) - Math.PI, rnd = (a, b) => a + Math.random() * (b - a), srnd = a => (Math.random() * 2 - 1) * a;
 export const cops = [], K = { heat: 1, hx: 1, hp: 1, kills: 0, sp: 0, blk: null, nb: 0, quiet: 0, out: 0, hit: 0, last: 0, bust: false, near: 1e9, fl: [0, 0] }; const pool = []; let scene, o1 = {}, o2 = {}, o3 = {};
 const MAX = [0, 2, 2, 3, 4, 4], XT = [-1, 0, 0, 1], L4 = 4.35, W2 = 1.92, pop = (t, n, c) => S.hooks.pop && S.hooks.pop(t, n, c), say = (a, b) => S.hooks.say && S.hooks.say(a, b);
@@ -16,7 +16,7 @@ export function hurt(a, why) { if (!S.chase || S.st !== 'race') return; K.hp -= 
 function spawn(kind) {
   const J = S.J; let c = pool.find(q => !q.on); if (!c) { if (pool.length > 5) return; const m = makeCar('cop', [.6, .61, .62], null, '서울' + (pool.length + 1) + '0 ' + (1120 + pool.length * 7), .1); scene.add(m.g); pool.push(c = { m }); }
   let s, v, lat, st; if (kind === 'wait') { s = P.s + rnd(430, 540); at(J, s, o1); if (o1.k === 3 || o1.jd < 6 || !J.loop && s > J.len - RUN - 200 || K.blk && Math.abs(K.blk.s - s) < 160) return; lat = o1.h - 1.35; v = 0; st = 'wait'; } else { s = P.s - rnd(70, 105); if (!J.loop && s < 8) return; at(J, s, o1); lat = J.two ? o1.h * .5 : 0; v = P.v + 12; st = 'chase'; }
-  Object.assign(c, { on: true, s, v, lat, vl: 0, st, hp: .85 + .13 * K.heat + (S.hard ? .2 : 0), fly: null, ph: rnd(0, 9), role: 'ram', rt: rnd(3, 5), sd: Math.random() < .5 ? 1 : -1, slam: 0, wd: 0, cool: rnd(.8, 1.6), ht: 0, sl: 0, th: 0, br: 0, far: 0, off: srnd(1), eye: Math.random(), pw: 0, x: 0, y: 0, z: 0 }); c.m.g.visible = true; cops.push(c); if (!K.n++) { say('순찰차가 붙었다', '차체가 다 깎이면 잡힌다'); } else pop('순찰차 합류'); return c;
+  Object.assign(c, { on: true, s, v, lat, vl: 0, st, hp: .85 + .13 * K.heat + (S.hard ? .2 : 0), fly: null, ph: rnd(0, 9), role: 'ram', rt: rnd(3, 5), sd: Math.random() < .5 ? 1 : -1, slam: 0, wd: 0, cool: rnd(.8, 1.6), ht: 0, sl: 0, th: 0, br: 0, far: 0, off: srnd(1), eye: Math.random(), pw: 0, x: 0, y: 0, z: 0 }); c.m.g.visible = true; mend(c.m); cops.push(c); if (!K.n++) { say('순찰차가 붙었다', '차체가 다 깎이면 잡힌다'); } else pop('순찰차 합류'); return c;
 }
 /* 바리케이드: 순찰차를 가로로 세우고 한 곳만 비워 둔다 */
 function block() {
@@ -80,16 +80,16 @@ function touch(c, dt) {
   if (Math.abs(ds) < 3.5) {
     const vp = P.v * Math.sin(wrap(P.th - Math.atan2(o2.tx, -o2.tz))) * sd, vc = -c.vl * sd, toward = P.st * sd; P.lat -= sd * pl * .5; c.lat += sd * pl * .5; P.x = o2.x - o2.tz * P.lat; P.z = o2.z + o2.tx * P.lat; if (c.ht > 0 || !on) return; c.ht = .42;
     const pw = Math.max(0, vp) + (toward > .25 ? 2.2 + toward * 4 : 0) + (P.nos && (toward > .1 || vp > .8) ? 3.5 : 0) + (P.dr && toward > 0 ? 4 : 0);
-    fx.spark(P.x + rx, P.y + .5, P.z + rz, P, 16, -sd); camS.k = Math.min(.9, camS.k + .20); AU.sfx('crash', .55, 1.15, sd * .6, .1); AU.thump(100, 45, .16, .5);
+    fx.spark(P.x + rx, P.y + .5, P.z + rz, P, 16, -sd); dentP(sd, 0, .08); dentC(c, -sd, 0, .12); camS.k = Math.min(.9, camS.k + .20); AU.sfx('crash', .55, 1.15, sd * .6, .1); AU.thump(100, 45, .16, .5);
     if (pw > 2.4 && pw > vc * .55) { c.hp -= .20 + pw * .062; c.vl = sd * (4.5 + pw * .85); c.pw = .9; c.slam = c.wd = 0; c.cool = rnd(1.4, 2.4); P.nosT = Math.min(1, P.nosT + .05); if (c.hp <= 0) kill(c, sd * (6 + pw * .6), true); }
     else { hurt(.062 + Math.min(.035, vc * .005), '몸싸움'); P.th -= sd * .030; P.lat -= sd * .25; P.v *= .988; c.vl = sd * 2.5; c.slam = 0; c.cool = rnd(1.7, 3) - K.heat * .15; }
-  } else if (ds < 0) { const d = c.v - P.v; if (d > 0) { P.v += d * .22; c.v = P.v - 3; if (c.ht <= 0 && on) { c.ht = .8; c.cool = rnd(2, 3.4) - K.heat * .15; hurt(.045, '추돌'); camS.k = Math.min(.9, camS.k + .30); P.th += srnd(.03); AU.sfx('crash', .6, 1, 0, .1); AU.thump(95, 40, .2, .6); fx.spark(P.x - Math.sin(P.th) * 2.2, P.y + .5, P.z + Math.cos(P.th) * 2.2, P, 12, 0); } } }
-  else { const d = P.v - c.v; if (d > 0) { if (d > 12 || P.nos && d > 4) { P.v = Math.max(P.v * .95, c.v); hurt(.02, '추돌'); kill(c, srnd(8), true); } else { P.v -= d * .30; c.v += d * .75; if (c.ht <= 0) { c.ht = .5; c.hp -= .12 + d * .035; AU.sfx('crash2', .7, 1, 0, .1); camS.k = Math.min(.8, camS.k + .14); fx.spark(P.x + Math.sin(P.th) * 2.2, P.y + .5, P.z - Math.cos(P.th) * 2.2, P, 8, 0); if (c.hp <= 0) kill(c, srnd(6), true); } } } }
+  } else if (ds < 0) { const d = c.v - P.v; if (d > 0) { P.v += d * .22; c.v = P.v - 3; if (c.ht <= 0 && on) { c.ht = .8; c.cool = rnd(2, 3.4) - K.heat * .15; hurt(.045, '추돌'); dentP(dl * .4, 1, .11); dentC(c, -dl * .4, -1, .1); camS.k = Math.min(.9, camS.k + .30); P.th += srnd(.03); AU.sfx('crash', .6, 1, 0, .1); AU.thump(95, 40, .2, .6); fx.spark(P.x - Math.sin(P.th) * 2.2, P.y + .5, P.z + Math.cos(P.th) * 2.2, P, 12, 0); } } }
+  else { const d = P.v - c.v; if (d > 0) { if (d > 12 || P.nos && d > 4) { P.v = Math.max(P.v * .95, c.v); hurt(.02, '추돌'); kill(c, srnd(8), true); } else { P.v -= d * .30; c.v += d * .75; dentP(dl * .4, -1, .02); dentC(c, 0, 1, .03); if (c.ht <= 0) { c.ht = .5; c.hp -= .12 + d * .035; AU.sfx('crash2', .7, 1, 0, .1); camS.k = Math.min(.8, camS.k + .14); fx.spark(P.x + Math.sin(P.th) * 2.2, P.y + .5, P.z - Math.cos(P.th) * 2.2, P, 8, 0); if (c.hp <= 0) kill(c, srnd(6), true); } } } }
 }
 /* 날아가던 차에 맞은 순찰차 */
 export function bowl(f) { for (const c of cops) if (!c.fly && c.st !== 'wait' && Math.hypot(c.x - f.x, c.z - f.z) < 3.7 && Math.abs(f.y - c.y) < 1.9) { kill(c, srnd(9), true); return; } }
 function kill(c, side, mine, nb) {
-  at(S.J, c.s, o3); const big = rnd(.8, 1.25); c.fly = { t: 0, x: c.x, y: c.y, z: c.z, th: c.th + c.sl, r: 0, p: 0, vx: o3.tx * c.v * .82 - o3.tz * side, vz: o3.tz * c.v * .82 + o3.tx * side, vy: 3.8 * big, wy: srnd(3.4), wr: (Math.sign(side) || 1) * rnd(3, 6.5) * big, wp: srnd(1.4), n: 0 }; if (nb) { const f = c.fly, V = P.v * rnd(1, 1.14); f.vx = o3.tx * V - o3.tz * side; f.vz = o3.tz * V + o3.tx * side; f.vy = rnd(6.5, 10.5); f.wr = (Math.sign(side) || 1) * rnd(4.5, 9); f.wp = srnd(4); f.b = 1; boom(c.x, c.y, c.z, 0, [.6, .61, .62]); } fx.spark(c.x, c.y + .6, c.z, c, 34, 0); AU.sfx('crash', near(c.s - P.s), .85); AU.sfx('clank', near(c.s - P.s) * .8, .9); AU.thump(75, 28, .42, near(c.s - P.s));
+  dentC(c, srnd(.8), -1, .6); dentC(c, srnd(.8), 1, .5); dentC(c, Math.sign(side) || 1, 0, .6); if (nb) { dentP(srnd(.4), -1, .04, .82); } at(S.J, c.s, o3); const big = rnd(.8, 1.25); c.fly = { t: 0, x: c.x, y: c.y, z: c.z, th: c.th + c.sl, r: 0, p: 0, vx: o3.tx * c.v * .82 - o3.tz * side, vz: o3.tz * c.v * .82 + o3.tx * side, vy: 3.8 * big, wy: srnd(3.4), wr: (Math.sign(side) || 1) * rnd(3, 6.5) * big, wp: srnd(1.4), n: 0 }; if (nb) { const f = c.fly, V = P.v * rnd(1, 1.14); f.vx = o3.tx * V - o3.tz * side; f.vz = o3.tz * V + o3.tx * side; f.vy = rnd(6.5, 10.5); f.wr = (Math.sign(side) || 1) * rnd(4.5, 9); f.wp = srnd(4); f.b = 1; boom(c.x, c.y, c.z, 0, [.6, .61, .62]); takedown(c, '순찰차'); } fx.spark(c.x, c.y + .6, c.z, c, 34, 0); AU.sfx('crash', near(c.s - P.s), .85); AU.sfx('clank', near(c.s - P.s) * .8, .9); AU.thump(75, 28, .42, near(c.s - P.s));
   if (mine) { K.kills++; P.nosT = Math.min(1, P.nosT + (nb ? .12 : .34)); K.hp = Math.min(1, K.hp + .13); S.slow = nb ? .12 : .30; pop('순찰차 격파', K.kills, nb); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) { } } K.sp = Math.max(K.sp, 1.3);
 }
 export function fly(c, dt) {

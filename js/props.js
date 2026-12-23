@@ -6,7 +6,7 @@ import { propGeo } from './carmodel.js';
 import * as AU from './audio.js';
 import { S, P, tr, fx, pts } from './game.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), rnd = (a, b) => a + Math.random() * (b - a), srnd = a => (Math.random() * 2 - 1) * a, ex = (k, dt) => 1 - Math.exp(-k * dt);
-const K = { cone: { n: 90, r: .20, c: [.80, .13, .008] }, drum: { n: 60, r: .32, c: [.80, .15, .008] }, box: { n: 70, r: .34, c: [.34, .20, .095] }, wall: { n: 30, r: .75, c: [.80, .13, .008] }, chip: { n: 90, r: 0, c: [.3, .3, .3] } }, M = {}, L = [], C = []; let next = 0, side = 1, o = {}; export const PR = { n: 0, L };
+const K = { cone: { n: 90, r: .20, c: [.80, .13, .008] }, drum: { n: 60, r: .32, c: [.80, .15, .008] }, box: { n: 70, r: .34, c: [.34, .20, .095] }, wall: { n: 30, r: .75, c: [.80, .13, .008] }, chip: { n: 90, r: 0, c: [.3, .3, .3] }, bump: { n: 8, r: 0, c: [.3, .3, .3] } }, M = {}, L = [], C = []; let next = 0, side = 1, o = {}; export const PR = { n: 0, L };
 const m4 = new T.Matrix4(), q4 = new T.Quaternion(), eu = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1);
 export function init(scene, mat) { for (const k in K) { const g = propGeo(k), n = K[k].n, a = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4), b = new T.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(T.DynamicDrawUsage); b.setUsage(T.DynamicDrawUsage); g.setAttribute('iA', a); g.setAttribute('iB', b); const m = new T.InstancedMesh(g, mat, n); m.count = 0; m.frustumCulled = false; m.renderOrder = -1; scene.add(m); M[k] = { m, a, b, n: 0 }; } }
 export function reset(keep) { L.length = C.length = 0; next = P.s + (S.riot ? 120 : 260); if (!keep) PR.n = 0; }
@@ -27,6 +27,8 @@ function hit(p, vx, vz, V, mine) { // 날린다
 }
 /* 부딪힌 차에서 튀는 조각 */
 export function debris(x, y, z, col, vx, vz, n = 8) { for (let i = 0; i < n + 5; i++) { const gl = i >= n; if (C.length > 84) C.shift(); C.push({ x: x + srnd(.8), y: y + rnd(.3, 1.1), z: z + srnd(.8), vx: vx * rnd(.6, 1.15) + srnd(7), vz: vz * rnd(.6, 1.15) + srnd(7), vy: rnd(2, 10), r: rnd(0, 6), p: rnd(0, 6), a: rnd(0, 6), wr: srnd(18), wp: srnd(18), t: 0, l: rnd(1.0, 1.9), k: gl ? .42 : rnd(.6, 1.6), c: gl ? [.55, .72, .80] : Math.random() < .3 ? [.02, .02, .022] : col, g: y }); } }
+/* 떨어져 나간 범퍼 */
+export function bumper(x, y, z, col, vx, vz, th) { if (C.length > 84) C.shift(); C.push({ x, y: y + .5, z, vx: vx * .82 + srnd(3), vz: vz * .82 + srnd(3), vy: rnd(3.5, 7), r: 0, p: 0, a: -th, wr: srnd(7), wp: rnd(-9, 9), t: 0, l: 3.2, k: 1, c: col, g: y, kd: 'bump' }); }
 const put = (k, x, y, z, ex_, ey, ez, s, c, bl) => { const m = M[k], cc = U.uCam.value; if (m.n >= K[k].n || Math.abs(x - cc.x) < 2.2 && Math.abs(z - cc.z) < 2.2 && Math.abs(y - cc.y) < 2) return; eu.set(ex_, ey, ez, 'YXZ'); q4.setFromEuler(eu); one.set(s, s, s); m4.compose(v.set(x, y, z), q4, one); m.m.setMatrixAt(m.n, m4); m.a.setXYZW(m.n, c[0], c[1], c[2], bl); m.b.setXYZW(m.n, 0, 0, o.k === 3 ? 1 : 0, 0); m.n++; };
 export function step(dt) {
   const J = S.J; for (const k in M) M[k].n = 0; const far = S.riot ? 330 : 300; let g = 0; if (S.st !== 'done' && !S.gar) while (next < P.s + far && g++ < 8) { if (next > P.s + 60) pile(); next += S.riot ? rnd(26, 58) : rnd(240, 560); if (L.length > 170) break; }
@@ -44,6 +46,6 @@ export function step(dt) {
     }
     put(p.k, p.x, p.y, p.z, p.f ? p.f.p : 0, -p.th, p.f ? p.f.r : 0, 1, K[p.k].c, 1);
   }
-  for (let i = C.length - 1; i >= 0; i--) { const c = C[i]; c.t += dt; if (c.t > c.l) { C.splice(i, 1); continue; } c.vy -= 15 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.y < c.g + .05) { c.y = c.g + .05; c.vy = Math.abs(c.vy) * .35; const q = Math.exp(-dt * 5); c.vx *= q; c.vz *= q; c.wr *= q; c.wp *= q; } c.r += c.wr * dt; c.p += c.wp * dt; put('chip', c.x, c.y, c.z, c.p, c.a, c.r, c.k * Math.min(1, (c.l - c.t) * 4), c.c, .8); }
+  for (let i = C.length - 1; i >= 0; i--) { const c = C[i]; c.t += dt; if (c.t > c.l) { C.splice(i, 1); continue; } c.vy -= 15 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.y < c.g + .05) { c.y = c.g + .05; c.vy = Math.abs(c.vy) * .35; const q = Math.exp(-dt * 5); c.vx *= q; c.vz *= q; c.wr *= q; c.wp *= q; } c.r += c.wr * dt; c.p += c.wp * dt; put(c.kd || 'chip', c.x, c.y, c.z, c.p, c.a, c.r, c.k * Math.min(1, (c.l - c.t) * 4), c.c, .8); }
   for (const k in M) { const m = M[k]; m.m.count = m.n; m.m.instanceMatrix.needsUpdate = m.a.needsUpdate = m.b.needsUpdate = true; }
 }
