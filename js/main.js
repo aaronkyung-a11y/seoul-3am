@@ -37,7 +37,7 @@ let curC = -1; async function open(i) { // 코스를 바꿔 끼운다
   const J = CJ[i], D = COURSES[i]; if (curC === i) return; curC = i; EN.setTime(D.time); CO.dispose(scene); await WD.setCourse(J); const sg = D.signs.map(([x, z, L, a]) => { let b = 1e9, k = 0; for (let q = 0; q < J.n; q++) { const d = Math.hypot(J.x[q] - x, J.z[q] - z); if (d < b) { b = d; k = q; } } return [k * J.ds, L, null, a]; }).filter(q => J.k[Math.round(q[0] / J.ds)] !== 3); CO.build(scene, J, { ...D, signs: sg }); J.pl = sg; GM.load(J, D); await CD.fill({ x: J.x[0], z: J.z[0] }, TEST ? null : () => wait(8)); PO.P.fresh = 0; const o = CO.at(J, J.start); cam.position.set(o.x, o.y + 4, o.z); fwd.set(o.tx, 0, o.tz); await Promise.race([WD.stream(cam.position, fwd, true), wait(TEST ? 90000 : 7000)]); WD.stream(cam.position, fwd); }
 const fwd = new T.Vector3(0, 0, -1);
 /* ---------- 타이틀 ---------- */
-function mode(m) { st = m; document.body.dataset.m = m; if (m !== 'play') { inp.st = 0; inp.br = inp.nos = inp.dr = 0; stk = null; } }
+function mode(m) { st = m; document.body.dataset.m = m; if (m !== 'play') { inp.st = 0; inp.br = inp.nos = inp.dr = 0; stk = null; } rotq(); }
 function title() { mode('title'); S.demo = true; S.mute = true; const c = CARS[set.car]; GM.start({ car: c.id, paint: paintOf(), race: true, auto: true, up: ups(c.id) }); S.st = 'race'; P.v = 34; for (const q of GM.riv) q.v = 34; S.cam = set.cam; LG.then(() => { if (st === 'title') AU.music('m2', false); }); draws(); }
 const DP = [0, 1, 2, 4, 2, 6], LG = window.LOGO || Promise.resolve(); const paintOf = () => PAINTS[set.paint[CARS[set.car].id] ?? DP[set.car]][1];
 function draws() {
@@ -88,7 +88,7 @@ function howto() { const u = navigator.userAgent, pg = !!window.S3PWA, ios = /iP
   $('it').textContent = t; $('il').innerHTML = L.map(q => `<li>${q}</li>`).join(''); $('ia').hidden = pg && !kk; $('ia').href = kk ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(HOME + 'install.html') : HOME + 'install.html'; $('ia').firstChild.textContent = kk ? '브라우저로 열기' : '설치 화면 열기'; $('iu').textContent = HOME; $('inp').classList.add('on'); }
 let ipT = 0; const ipOff = () => { clearInterval(ipT); $('ip').hidden = true; };
 /* 앱 설치: 바로 설치창을 띄운다. 아티팩트에서는 설치 화면을 바로 연다. 크롬이 아직 허락하지 않았으면 켜질 때까지 기다린다 */
-async function install() {
+async function install() { okP = true; rotq();
   const p = window.S3PWA; ipOff(); if (!p) { const a = document.createElement('a'); a.href = HOME + 'install.html'; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); howto(); return; }
   if (p.press()) return; if (await p.installed()) { toast('이미 설치되어 있습니다. 홈 화면 아이콘으로 여세요'); return; } howto(); const u = navigator.userAgent; if (/KAKAOTALK/i.test(u)) { location.href = $('ia').href; return; } if (!('onbeforeinstallprompt' in window) || /Instagram|FBAN|FBAV|NAVER\(|Line\//i.test(u)) return;
   const il = $('il').innerHTML, ia = $('ia').hidden, t0 = performance.now(), b = $('ip'); b.hidden = false; $('ia').hidden = true; $('il').innerHTML = '';
@@ -121,6 +121,9 @@ function hud() {
 }
 const pv = new T.Vector3(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- 반복 ---------- */
+/* 가로 고정: 세로로 들고 있으면 돌려 달라고 하고, 달리는 중이면 멈춘다 */
+const portQ = matchMedia('(orientation:portrait) and (pointer:coarse)'); let okP = TEST && !Q.get('rot'); function rotq() { const on = portQ.matches && !okP && st !== 'load'; $('rot').hidden = !on; if (on && st === 'play') pause(true); }
+portQ.addEventListener('change', rotq); $('r1').onclick = () => { window.S3LAND && window.S3LAND(); }; $('r2').onclick = () => { okP = true; rotq(); }; rotq();
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); set.q = 'low'; save(); st = 'load'; document.body.dataset.m = 'load'; $('load').classList.remove('off'); $('lt').textContent = '그래픽이 끊겼습니다. 화질을 낮췄으니 새로 고침해 주세요.'; });
 let lastT = 0, wet = false, wetT = 0; function step(dt) {
   fn++; if (st !== 'pause') { input(dt); EN.U.uTime.value = (EN.U.uTime.value + dt * S.ts) % 3600; GM.update(dt); GM.camera(dt * Math.max(.35, S.ts), vw / vh); }

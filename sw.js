@@ -39,7 +39,7 @@ const FILES = {
 "icons/icon-192.png": "e00194fdca",
 "icons/icon-512.png": "972a74e097",
 "icons/icon-maskable-512.png": "2a5c76ec69",
-"index.html": "f7d059597b",
+"index.html": "b1f0a0ff84",
 "js/audio.js": "060e9c2c30",
 "js/carmodel.js": "da5421af89",
 "js/clouds.js": "a704be4f53",
@@ -48,11 +48,11 @@ const FILES = {
 "js/data.js": "cfdc3b93a7",
 "js/earcut.min.js": "92faec8913",
 "js/env.js": "b5dbcebebd",
-"js/game.js": "1e5faad091",
+"js/game.js": "e66dbb1620",
 "js/geo.js": "02fc1c3f37",
 "js/glsl.js": "53a6f98eff",
 "js/landmarks.js": "f33645c325",
-"js/main.js": "7e07a441db",
+"js/main.js": "c7c5e3d9bc",
 "js/post.js": "2c9fe193ac",
 "js/props.js": "5b6cc135cc",
 "js/river.js": "e9cb51eed4",
@@ -62,10 +62,10 @@ const FILES = {
 "js/water.js": "664f3e054c",
 "js/worker.js": "442a0f811d",
 "js/world.js": "4786e1385f",
-"manifest.webmanifest": "04d020b273",
-"pwa.js": "de30c8138f"
+"manifest.webmanifest": "a38457f77f",
+"pwa.js": "3e646c96cd"
 };
-const CACHE = 's3am-files', VER = '0.4.6', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
+const CACHE = 's3am-files', VER = '0.4.7', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), todo = []; for (const p in FILES) if (!(await c.match(key(p)))) todo.push(p);
   const one = async () => { for (let p; (p = todo.shift());) { const r = await fetch(ROOT + p, { cache: 'no-cache' }); if (!r.ok) throw new Error(p + ' ' + r.status); await c.put(key(p), r); } };

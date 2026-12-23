@@ -5,7 +5,7 @@ if (app) ins.hidden = true; if (/[?&]install=1/.test(location.search)) history.r
 addEventListener('appinstalled', () => { window.S3ASK = null; ins.hidden = true; say('설치했습니다. 홈 화면에서 여세요'); });
 window.S3PWA = {
   /* 설치창을 띄웠으면 true */
-  press() { const a = window.S3ASK; if (!a) return false; window.S3ASK = null; a.prompt(); a.userChoice.then(c => { if (c.outcome === 'accepted') say('설치하고 있습니다'); }).catch(() => 0); return true; },
+  press() { const a = window.S3ASK; if (!a) return false; window.S3ASK = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => 0); a.prompt(); a.userChoice.then(c => { if (c.outcome === 'accepted') say('설치하고 있습니다'); }).catch(() => 0); return true; },
   async installed() { try { return (await navigator.getInstalledRelatedApps()).length > 0; } catch (e) { return false; } }
 };
 if ('serviceWorker' in navigator) {
