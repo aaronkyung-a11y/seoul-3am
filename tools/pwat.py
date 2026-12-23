@@ -11,12 +11,6 @@ async def main():
         while not await pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>!!(r&&r.active&&r.active.state==='activated'))") and time.time()-t<100: await pg.wait_for_timeout(500)
         print('sw active',await pg.evaluate("caches.open('s3am-files').then(c=>c.keys()).then(k=>k.length)"),'logo gone',await pg.evaluate("!document.getElementById('logo')"))
         await cx.set_offline(True);n=len(errs);await pg.goto(U+'?logo=1');await pg.click('#gate');await pg.wait_for_timeout(2600);print('offline logo',await pg.evaluate("()=>{const l=document.getElementById('logo'),v=l&&l.querySelector('video');return [!!l,l&&l.className,v&&v.currentTime]}"));await pg.wait_for_function("document.body.dataset.m==='title'",timeout=200000);print('offline title OK',errs[n:][:4]);await cx.set_offline(False)
-        # 새 판
-        s=open(R+'sw.js').read();j=open(R+'pwa.js').read();open(R+'sw.js','w').write(re.sub(r'("pwa.js": ")\w+',r'\g<1>0000000000',s))
-        try:
-            await pg.goto(U);await pg.wait_for_function("document.body.dataset.m==='title'",timeout=200000);await pg.wait_for_function("document.getElementById('ins').textContent==='새 판으로 바꾸기'&&!document.getElementById('ins').hidden",timeout=60000);print('update button');await pg.screenshot(path='/home/claude/run3/shots/upd.png');
-            async with pg.expect_navigation(timeout=60000): await pg.click('#ins')
-            await pg.wait_for_function("document.body.dataset.m==='title'",timeout=200000);print('updated',await pg.evaluate("caches.open('s3am-files').then(c=>c.keys()).then(k=>[k.length,k.filter(x=>/0000000000/.test(x.url)).length])"))
-        finally: open(R+'sw.js','w').write(s)
+        # 새 판으로 넘어가는 것은 upd.py
         print(errs[:5]);await b.close()
 asyncio.run(main())
