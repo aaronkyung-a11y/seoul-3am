@@ -20,7 +20,7 @@
 - `index.html`, `js/`, `data/`, `fonts/`: 게임. 빌드 없이 그대로 돈다
 - `manifest.webmanifest`, `sw.js`, `pwa.js`, `icons/`: 설치판. `sw.js`의 파일 지문은 `tools/pwa.py`가 채운다
 - `tools/`: 도로에서 코스를 뽑는 스크립트, 글꼴·아이콘 만들기, 자동 주행 시험
-- `versions/`: 판마다의 코드. 데이터까지 포함한 전체 상태는 git 태그 `v0.1`, `v0.1.1`, `v0.2`
+- `versions/`: 판마다의 코드. 데이터까지 포함한 전체 상태는 커밋 기록에 판마다 하나씩 있다
 - `CHANGELOG.md`: 변경 기록
 
 ## 출처
