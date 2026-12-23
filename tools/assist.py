@@ -17,9 +17,9 @@ async def main():
         b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         pg=await b.new_page(viewport={'width':320,'height':200});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:500]));pg.on('console',lambda m:errs.append(m.text[:600]) if m.type=='error' and '404' not in m.text else None)
         await pg.goto('http://127.0.0.1:8123/index.html?test=1&hold=1&nofar=1');await pg.wait_for_function('window.ready>=1',timeout=120000)
-        for ci in (0,3,6):
+        for ci in (0,3):
             for sk in (0,1):
-                for a in (1,.3,0):
-                    R=[await pg.evaluate(JS,[ci,sk,'tora',None,1,'t',a]) for _ in range(2)];print('ABCDEFG'[ci],'P' if sk else 'S','보조',a,'시간',[r['t'] for r in R],'벽 %',[r['wl'] for r in R],flush=True)
+                for a in (1,.3,.15,0):
+                    R=[await pg.evaluate(JS,[ci,sk,'tora',None,1,'t',a]) for _ in range(3)];print('ABCDEFG'[ci],'P' if sk else 'S','보조',a,'시간',[r['t'] for r in R],'벽 %',[r['wl'] for r in R],flush=True)
         print(errs[:4]);await b.close()
 asyncio.run(main())

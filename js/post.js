@@ -8,7 +8,8 @@ const raw = (u, fs) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: u,
 export const P = { rt: null, mips: [], w: 0, h: 0, msaa: 4, rays: true, aoOn: true, aoK: .85, u: null };
 const hf = (w, h, o) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
 export function initPost() {
-  P.down = raw({ t: { value: null }, p: { value: new T.Vector2() }, k: { value: 0 } }, `uniform sampler2D t;uniform vec2 p;uniform float k;vec3 s(vec2 o){vec3 c=texture(t,vUv+o*p).rgb;c=min(c,vec3(60.));return k>.5?c/(1.+max(c.r,max(c.g,c.b))*.25):c;}
+  P.down = raw({ t: { value: null }, p: { value: new T.Vector2() }, k: { value: 0 } }, `float n0(float x,float m){return x>=0.?min(x,m):0.;}vec3 ok(vec3 c){return vec3(n0(c.r,6e4),n0(c.g,6e4),n0(c.b,6e4));} // 잘못된 값(NaN)은 검게 지운다. 하나라도 남으면 번짐을 타고 화면이 통째로 번쩍인다
+uniform sampler2D t;uniform vec2 p;uniform float k;vec3 s(vec2 o){vec3 c=ok(texture(t,vUv+o*p).rgb);c=min(c,vec3(60.));return k>.5?c/(1.+max(c.r,max(c.g,c.b))*.25):c;}
 void main(){vec3 a=s(vec2(0))*4.+s(vec2(-1,-1))*1.+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1))+(s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,2))+s(vec2(0,-2)))*1.;a/=12.;if(k>.5){float l=dot(a,vec3(.3,.6,.1));a*=smoothstep(.85,2.6,l);}O=vec4(a,1.);}`);
   P.up = raw({ t: { value: null }, b: { value: null }, p: { value: new T.Vector2() }, w: { value: .7 } }, `uniform sampler2D t,b;uniform vec2 p;uniform float w;void main(){vec3 c=vec3(0);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float g=(i==0?2.:1.)*(j==0?2.:1.);c+=g*texture(t,vUv+vec2(i,j)*p).rgb;}O=vec4(c/16.*w+texture(b,vUv).rgb,1.);}`);
   P.ray = raw({ t: { value: null }, s: { value: new T.Vector2() } }, `uniform sampler2D t;uniform vec2 s;void main(){vec2 d=(s-vUv)/22.;vec2 u=vUv;vec3 c=vec3(0);float w=1.,k=0.;for(int i=0;i<22;i++){vec3 a=min(texture(t,u).rgb,vec3(6.));c+=a*w;k+=w;w*=.93;u+=d;}O=vec4(c/k,1.);}`);
@@ -24,12 +25,13 @@ void main(){vec2 u=vUv,e=1./rs;vec3 p=vp(u);if(p.z>2600.){O=vec4(1.,2600.,0.,1.)
   P.aob = raw({ t: { value: null }, rs: { value: new T.Vector2() } }, `uniform sampler2D t;uniform vec2 rs;void main(){vec2 e=1./rs;vec2 c=textureLod(t,vUv,0.).rg;float s=0.,w=0.;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){vec2 a=textureLod(t,vUv+(vec2(i,j)+.5)*e,0.).rg;float k=max(.001,1.-abs(a.g-c.g)/(c.g*.03+.4));s+=a.r*k;w+=k;}O=vec4(s/w,c.g,0.,1.);}`);
   P.u = { ao: { value: null }, ak: { value: 0 }, sh: { value: .3 }, hz: { value: new T.Vector4(0, 0, 0, 0) }, tS: { value: cur.tS }, tH: { value: cur.tH }, asp: { value: 1 }, t: { value: null }, b: { value: null }, r: { value: null }, ex: { value: 1 }, sat: { value: 1 }, tint: { value: cur.tint }, bl: { value: .10 }, ry: { value: 0 }, tm: U.uTime, sp: { value: 0 }, dm: { value: 0 }, fl: { value: 0 }, rs: { value: new T.Vector2() }, c: { value: new T.Vector2(.5, .5) }, em: { value: 0 }, aa: { value: 0 } };
   Object.assign(P.u, { dt: { value: null }, iv: { value: new T.Matrix4() }, pv: { value: new T.Matrix4() }, dc: { value: new T.Vector3() }, mb: { value: 0 }, nb: { value: 0 }, sr: { value: new T.Vector2() }, nf: { value: new T.Vector2(.3, 9000) } });
-  P.fin = raw(P.u, `uniform sampler2D ao;uniform float ak,sh,asp;uniform vec3 tS,tH;uniform sampler2D t,b,r;uniform highp sampler2D dt;uniform mat4 iv,pv;uniform vec3 dc;uniform float mb,nb;uniform vec2 nf,sr;uniform float ex,sat,bl,ry,tm,sp,dm,fl,em;uniform vec3 tint;uniform vec2 rs,c;uniform float aa;
+  P.fin = raw(P.u, `float n0(float x,float m){return x>=0.?min(x,m):0.;}vec3 ok(vec3 c){return vec3(n0(c.r,6e4),n0(c.g,6e4),n0(c.b,6e4));} // 잘못된 값(NaN)은 검게 지운다. 하나라도 남으면 번짐을 타고 화면이 통째로 번쩍인다
+uniform sampler2D ao;uniform float ak,sh,asp;uniform vec3 tS,tH;uniform sampler2D t,b,r;uniform highp sampler2D dt;uniform mat4 iv,pv;uniform vec3 dc;uniform float mb,nb;uniform vec2 nf,sr;uniform float ex,sat,bl,ry,tm,sp,dm,fl,em;uniform vec3 tint;uniform vec2 rs,c;uniform float aa;
 float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11))*ex;return l/(1.+l);}
 vec3 fx(vec2 u){vec2 p=1./rs;vec3 m=texture(t,u).rgb;float M=lm(m),a=lm(texture(t,u+vec2(-1,-1)*p).rgb),b=lm(texture(t,u+vec2(1,-1)*p).rgb),c1=lm(texture(t,u+vec2(-1,1)*p).rgb),d=lm(texture(t,u+vec2(1,1)*p).rgb);float mn=min(M,min(min(a,b),min(c1,d))),mx=max(M,max(max(a,b),max(c1,d)));if(mx-mn<max(.03,mx*.10))return m;vec2 g=vec2(-((a+b)-(c1+d)),(a+c1)-(b+d));float r=max((a+b+c1+d)*.03,.008),k=1./(min(abs(g.x),abs(g.y))+r);g=clamp(g*k,-8.,8.)*p;vec3 A=.5*(texture(t,u+g*(1./3.-.5)).rgb+texture(t,u+g*(2./3.-.5)).rgb),B=A*.5+.25*(texture(t,u-g*.5).rgb+texture(t,u+g*.5).rgb);float l=lm(B);return l<mn||l>mx?A:B;}
 vec3 tmap(vec3 x){x*=ex;const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(B*x,0.,1.);}
 float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec2 u=vUv;vec2 d=u-c;float r2=dot(d,d);vec4 m0=texture(t,u);vec3 a;
+void main(){vec2 u=vUv;vec2 d=u-c;float r2=dot(d,d);vec4 m0=texture(t,u);m0.rgb=ok(m0.rgb);m0.a=n0(m0.a,1.);vec3 a;
   vec2 vel=vec2(0);
   if(mb>.001){ // 앞 화면에서 이 점이 어디 있었나
     float z=textureLod(dt,u,0.).r;vec4 w=iv*vec4(u*2.-1.,z*2.-1.,1.);vec3 p=w.xyz/w.w;vec4 q=pv*vec4(p+dc,1.);
@@ -38,9 +40,9 @@ void main(){vec2 u=vUv;vec2 d=u-c;float r2=dot(d,d);vec4 m0=texture(t,u);vec3 a;
   }
   vel+=d*nb*.05*smoothstep(.02,.30,r2)*min(m0.a,1.); // 니트로: 가장자리가 더 쏠린다
   float vl=length(vel*rs);
-  if(vl>1.2){float j=hh(gl_FragCoord.xy*.37+tm)-.5;vec3 s=vec3(0);float w=0.;const int N=11;for(int i=0;i<N;i++){float k=(float(i)+.5+j)/float(N)-.5;vec4 q=textureLod(t,u+vel*k,0.);float g=mix(.02,1.,min(1.,q.a*1.2+(1.-m0.a)));q.rgb=min(q.rgb,vec3(24.));s+=q.rgb*g;w+=g;}a=s/w;}
-  else a=aa>.5?fx(u):m0.rgb;
-  if(em>.01){float k=.0018*em*r2*3.;vec3 o=textureLod(t,u,0.).rgb;a.r=max(0.,a.r+textureLod(t,u+d*k*4.,0.).r-o.r);a.b=max(0.,a.b+textureLod(t,u-d*k*4.,0.).b-o.b);}
+  if(vl>1.2){float j=hh(gl_FragCoord.xy*.37+tm)-.5;vec3 s=vec3(0);float w=0.;const int N=11;for(int i=0;i<N;i++){float k=(float(i)+.5+j)/float(N)-.5;vec4 q=textureLod(t,u+vel*k,0.);float g=mix(.02,1.,min(1.,n0(q.a,1.)*1.2+(1.-m0.a)));q.rgb=min(ok(q.rgb),vec3(24.));s+=q.rgb*g;w+=g;}a=s/w;}
+  else a=aa>.5?ok(fx(u)):m0.rgb;
+  if(em>.01){float k=.0018*em*r2*3.;vec3 o=textureLod(t,u,0.).rgb;a.r=max(0.,a.r+textureLod(t,u+d*k*4.,0.).r-o.r);a.b=max(0.,a.b+textureLod(t,u-d*k*4.,0.).b-o.b);a=ok(a);}
   if(ak>.001){vec2 o=texture(ao,u).rg;float l=dot(a,vec3(.3,.6,.1)),k=ak*exp(-o.g*.002)*(1.-smoothstep(1.2,5.,l));a*=mix(1.,o.r,k);}
   a+=texture(b,u).rgb*bl;if(ry>.001)a+=texture(r,u).rgb*ry;
   a*=1.-smoothstep(.28,1.05,length(vUv-.5)*1.12)*(.42+sp*.32);a=tmap(a*tint);

@@ -132,6 +132,10 @@ function roadTile(k1) { // 1 km 칸(500 m 칸 넷)
     // 잘게 나눈다
     const pts = []; const n = src.length / 3;
     for (let j = 0; j < n; j++) { const x = src[j * 3], y = src[j * 3 + 1], z = src[j * 3 + 2]; if (j) { const px = src[j * 3 - 3], py = src[j * 3 - 2], pz = src[j * 3 - 1], L = Math.hypot(x - px, z - pz), m = Math.min(200, Math.ceil(L / (br ? 26 : k > 3 ? 24 : 16))); for (let q = 1; q < m; q++) { const f = q / m; pts.push([px + (x - px) * f, py + (y - py) * f, pz + (z - pz) * f]); } } pts.push([x, y, z]); }
+    if (br) for (let j = pts.length - 1; j > 0; j--) { // 코스를 가로지르는 곳은 촘촘히 나눠야 코스에 걸린 조각만 지울 수 있다
+      const a = pts[j - 1], b = pts[j], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < 5) continue; let near = false; for (let f = 0; f <= 1.01 && !near; f += .25) { const c = G.corr(D, a[0] + (b[0] - a[0]) * f, a[2] + (b[2] - a[2]) * f); near = !!c && c.e < 9 && c.k !== 3 && Math.abs(a[1] + (b[1] - a[1]) * f - c.y) < 6; }
+      if (!near) continue; const m = Math.ceil(L / 4), add = []; for (let q = 1; q < m; q++) { const f = q / m; add.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]); } pts.splice(j, 0, ...add);
+    }
     let al = 0; const m = pts.length, o = R.p.length / 4, lift = .22 + (7 - k) * .035, L = [], Rr = [], HD = [];
     for (let j = 0; j < m; j++) {
       const a = pts[Math.max(0, j - 1)], b = pts[Math.min(m - 1, j + 1)]; let dx = b[0] - a[0], dz = b[2] - a[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;

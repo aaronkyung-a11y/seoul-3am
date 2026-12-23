@@ -63,7 +63,7 @@ float ln(float d,float w,float p){return clamp((w-abs(d))/p+.5,0.,1.)*min(1.,w*2
 void main(){
   float s=vR.x,lat=vR.y,h=vR.z,jd=vR.w,zn=vZ.x;vec3 V=normalize(uCam-vP),N=normalize(vN);float dist=distance(uCam,vP);
   float ps=max(length(vec2(dFdx(s),dFdy(s))),.002),pl=max(length(vec2(dFdx(lat),dFdy(lat))),.002);vec3 alb,em=vec3(0);float rough=.9,wet=uWet;bool tun=vk>2.5;
-  float hh=h21(gl_FragCoord.xy+fract(uTime*7.)*91.);
+  float hh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); // 장면마다 바뀌지 않는 무늬(바뀌면 젖은 길이 지글거린다)
   if(zn<.5){ // 노면
     vec2 q=vP.xz;float n=vn(q*.55),n2=vn(q*7.),n3=vn(vec2(lat*1.1,s*.012)+3.);
     gSn=0.;alb=vec3(.050,.051,.054)*(.72+.42*n+.26*n2)*(.82+.34*n3);
@@ -75,7 +75,7 @@ void main(){
       float nl,w,li;if(two){nl=max(1.,floor((h-.5)/3.15));w=(h-.5)/nl;li=(x-.15)/w;}else{nl=max(2.,floor(2.*(h-.7)/3.3));w=2.*(h-.7)/nl;li=(lat+h-.7)/w;}
       float id=floor(li+.5),lf=(li-id)*w;if(id>.5&&id<nl-.2){float ds=clamp((abs(fract(s/12.)-.5)*12.-3.5)/max(ps,.03)+.5,0.,1.);m=max(m,ln(lf,.075,pl)*ds*step(3.,jd));}
       if(two){float y=max(ln(x-.17,.07,pl),0.);mc=mix(mc,vec3(.72,.42,.03),step(x,.6));m=max(m,y*step(8.2,jd));}
-      if(jd<8.4&&jd>1.&&!tun){float z=smoothstep(1.4-ps,1.4+ps,jd)*smoothstep(5.4+ps,5.4-ps,jd);float st=clamp((abs(fract(lat/.95)-.5)*.95-.24)/max(pl,.02)+.5,0.,1.);m=max(m,z*mix(st,.5,smoothstep(.3,.9,pl)));mc=mix(mc,vec3(.66),z);
+      if(jd<8.4&&jd>1.&&!tun){float z=smoothstep(1.4-ps,1.4+ps,jd)*smoothstep(5.4+ps,5.4-ps,jd);float st=clamp((abs(fract(lat/.95)-.5)*.95-.24)/max(pl,.02)+.5,0.,1.);m=max(m,z*mix(st,.5,smoothstep(.3,.9,pl)));mc=mix(mc,vec3(.36),z);
         if(jd>5.4)m=max(m,ln(jd-7.4,.22,ps)*step(two?-.2:-99.,lat*1.));}
     }
     if(uSnow>.01&&!tun){ // 눈길: 바퀴 자국은 녹고 사이와 가장자리에 쌓인다
@@ -139,9 +139,9 @@ void main(){float s=vR.x,v=vR.y,ty=vR.z;float ps=max(length(vec2(dFdx(s),dFdy(s)
   }else if(ty<2.5){ // 다리 난간 + 줄조명
     float p=bx(fract(s/2.5)*2.5,0.,.12,ps),r=max(bx(v,1.12,1.22,pv),max(bx(v,.80,.86,pv),bx(v,.48,.54,pv)));a=max(p*bx(v,0.,1.22,pv),r);alb=vec3(.42,.43,.45);metal=.4;float l=bx(v,1.14,1.20,pv);em+=mix(vec3(.25,.55,1.),vec3(.75,.35,1.),.5+.5*sin(s*.006+uTime*.25))*l*2.6*uNight;
   }else if(ty<3.5){ // 막은 길: 화살표 전광판(진행 방향으로 흐른다)
-    float d=vR.w;float f=fract((s*d-abs(v-.75)*1.0)/1.7-uTime*2.2*0.),k=bx(f,.0,.42,ps/1.7)*bx(v,.18,1.32,pv);a=bx(v,.06,1.44,pv);float fl=.35+.65*step(.5,fract(uTime*2.-s*d*.035));alb=vec3(.03);em+=vec3(1.,.42,.03)*k*fl*5.;a=max(a,bx(fract(s/3.)*3.,0.,.12,ps));
+    float d=vR.w;float f=fract((s*d-abs(v-.75)*1.0)/1.7-uTime*2.2*0.),k=bx(f,.0,.42,ps/1.7)*bx(v,.18,1.32,pv);a=bx(v,.06,1.44,pv);float fl=.88+.12*sin(uTime*3.-s*d*.22);alb=vec3(.03);em+=vec3(1.,.42,.03)*k*fl*2.3; /* 번쩍이지 않게: 코앞의 큰 벽이라 껐다 켜면 화면 전체가 깜빡인다 */a=max(a,bx(fract(s/3.)*3.,0.,.12,ps));
   }else if(ty<4.5){ // 교차로 물막이: 주황·하양 방호벽
-    float w=.045*sin(v*9.);a=bx(v,0.,.86,pv)*bx(fract(s/1.5)*1.5,.03,1.47,ps);alb=mix(vec3(.62,.13,.02),vec3(.62),step(.5,fract(s/3.)));alb*=.7+.4*smoothstep(0.,.8,v);em+=vec3(1.,.5,.05)*bx(fract(s/3.)*3.,.1,.35,ps)*bx(v,.70,.80,pv)*step(.5,fract(uTime*1.1+floor(s/3.)*.5))*9.;
+    float w=.045*sin(v*9.);a=bx(v,0.,.86,pv)*bx(fract(s/1.5)*1.5,.03,1.47,ps);alb=mix(vec3(.62,.13,.02),vec3(.62),step(.5,fract(s/3.)));alb*=.7+.4*smoothstep(0.,.8,v);em+=vec3(1.,.5,.05)*bx(fract(s/3.)*3.,.1,.35,ps)*bx(v,.70,.80,pv)*(.6+.4*sin(uTime*3.+floor(s/3.)*3.1416))*5.;
   }else{ // 방음벽
     float p=bx(fract(s/4.)*4.,0.,.16,ps);a=1.;alb=mix(mix(vec3(.10,.13,.14),vec3(.24,.27,.26),step(v,1.6)),vec3(.3),p)*(.8+.3*vn(vec2(s*.3,v)));rough=.2;
   }
