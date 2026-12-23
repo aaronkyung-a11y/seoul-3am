@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>서울 3AM</title>
+<meta name="claude:search" content="실제 서울 도로와 건물 위를 달리는 3D 야간 레이싱 게임. 광화문에서 남산3호터널과 반포대교를 지나 강남까지, 강변북로, 강남 테헤란로, 남산 소월길 코스에서 니트로와 드리프트로 경쟁차를 제친다. street racing, arcade racer, Seoul night drive, 자동차 경주, 속도감.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c0c0f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--o:#ff9a3d;--r:#ff2a1f;--w:#f4f1ea;--k:#0c0c0f;color-scheme:dark;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--k);color:var(--w);font:15px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overscroll-behavior:none;word-break:keep-all}
+body{user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid var(--w);outline-offset:2px}
+h1,h2,.n{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400;margin:0;line-height:1}
+.main{background:var(--r);color:#fff;font:400 24px/1 "Black Han Sans","IBM Plex Sans KR",sans-serif;min-height:56px;padding:0 34px;transform:skewX(-10deg);transition:transform .1s}.main:active{transform:skewX(-10deg) scale(.97)}.main>span{display:block;transform:skewX(10deg)}
+.sub{min-height:44px;padding:0 12px;font-weight:600}
+[hidden]{display:none!important}
+#ti,#hd,#ps,#en{position:absolute;inset:0;display:none}body[data-m=title] #ti,body[data-m=play] #hd,body[data-m=pause] #ps,body[data-m=end] #en{display:flex}
+#fade{position:absolute;inset:0;background:#050506;opacity:0;pointer-events:none;z-index:8;transition:opacity .35s}#fade.on{opacity:1}
+/* 불러오기: 차선이 달려온다 */
+#load{position:absolute;inset:0;z-index:20;background:var(--k);display:flex;flex-direction:column;justify-content:flex-end;padding:7vmin calc(7vmin + var(--sl));overflow:hidden;transition:opacity .6s,visibility .6s}#load.off{opacity:0;visibility:hidden}
+#load h1{font-size:clamp(76px,27vmin,210px);transform:skewX(-10deg);letter-spacing:-.03em;position:relative}#load p{margin:14px 0 10px;font-weight:600;position:relative}#load i{display:block;height:5px;background:#ffffff2b;position:relative}#lb{display:block;height:100%;background:var(--r);transform:scaleX(0);transform-origin:0 0;transition:transform .2s}
+#road{position:absolute;left:50%;top:0;width:200vmax;height:100%;margin-left:-100vmax;perspective:34vmin;overflow:hidden}#road b{position:absolute;left:0;right:0;top:46%;height:260vmax;transform-origin:50% 0;transform:rotateX(84deg);background:repeating-linear-gradient(180deg,var(--o) 0 9vmax,transparent 9vmax 26vmax) calc(50% - 26vmax) 0/1.5vmax 26vmax repeat-y,repeating-linear-gradient(180deg,#f4f1ea 0 9vmax,transparent 9vmax 26vmax) calc(50% + 26vmax) 0/1.5vmax 26vmax repeat-y,linear-gradient(#1b1b20,#2a2a30);animation:rd .28s linear infinite}@keyframes rd{to{background-position:calc(50% - 26vmax) 26vmax,calc(50% + 26vmax) 26vmax,0 0}}
+/* 타이틀 */
+#ti{gap:4vmin;padding:calc(4.5vmin + var(--st)) calc(5vmin + var(--sr)) calc(4.5vmin + var(--sb)) calc(5.5vmin + var(--sl));background:linear-gradient(90deg,#08080be0,#08080b30 44%,#08080bd0)}
+#tl{flex:1 1 42%;display:flex;flex-direction:column;justify-content:space-between;min-width:0}#tl h1{font-size:clamp(62px,22vmin,170px);transform:skewX(-10deg);transform-origin:0 100%;letter-spacing:-.03em;text-shadow:0 2px 26px #000a}#tl h1 em{font-style:normal;color:var(--o)}
+#car{display:grid;gap:9px;justify-items:start}#cn{display:flex;align-items:center;gap:4px}#cn b{font:400 30px/1 "Black Han Sans",sans-serif;min-width:3.4em;text-align:center}#cn button{width:44px;height:44px;font-size:22px}#cd{font-size:14px;margin:0;text-shadow:0 1px 6px #000}#pt{display:flex;gap:8px;flex-wrap:wrap}#pt button{width:32px;height:32px;border-radius:50%;border:2px solid #fff5;position:relative}#pt button::after{content:"";position:absolute;inset:-8px}#pt button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px #0008,0 0 0 5px #fff}
+#tr{flex:0 1 440px;margin-left:auto;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;justify-content:safe center}#cs{display:grid;gap:6px;overflow-y:auto;touch-action:pan-y;scrollbar-width:none;min-height:0}#cs::-webkit-scrollbar{display:none}
+#cs button{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:0 12px;align-items:center;text-align:left;padding:8px 14px 8px 8px;background:#101014b8;transition:background .12s;min-height:66px}#cs svg{width:64px;height:50px;grid-row:1/3}#cs path{fill:none;stroke:#f4f1ea99;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}#cs b{font:400 21px/1.1 "Black Han Sans","IBM Plex Sans KR",sans-serif;align-self:end}#cs span{grid-column:2;font-size:13px;opacity:.85;align-self:start;line-height:1.35}#cs em{grid-row:1/3;grid-column:3;font-style:normal;font-size:13px;font-weight:600;text-align:right;line-height:1.35}
+#cs button[aria-pressed=true]{background:var(--w);color:var(--k)}#cs button[aria-pressed=true] path{stroke:var(--r)}
+#go2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#md{display:flex;background:#101014b8}#md button{min-height:44px;padding:0 13px;font-weight:600;font-size:14px}#md button[aria-pressed=true]{background:var(--w);color:var(--k)}#go{margin-left:auto}
+/* 주행 화면 */
+#hd{pointer-events:none;text-shadow:0 1px 5px #000b}#hd button{pointer-events:auto}
+#rk{position:absolute;left:calc(20px + var(--sl));top:calc(12px + var(--st))}#rk b{font:400 58px/1 "Black Han Sans",sans-serif}#rk span{font-weight:700;font-size:17px;opacity:.9}#rk.solo{display:none}
+#tm{position:absolute;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);text-align:center}#tm b{font:400 26px/1 "Black Han Sans",sans-serif;font-variant-numeric:tabular-nums}#pg{display:block;width:min(260px,34vw);height:4px;background:#ffffff38;margin:7px auto 0;position:relative}#pg i{position:absolute;left:0;top:0;bottom:0;background:var(--w);width:0}
+#pz{position:absolute;right:calc(14px + var(--sr));top:calc(10px + var(--st));width:46px;height:46px}#pz:before,#pz:after{content:"";position:absolute;top:13px;width:5px;height:20px;background:var(--w)}#pz:before{left:15px}#pz:after{right:15px}#cm{position:absolute;right:calc(62px + var(--sr));top:calc(10px + var(--st));height:46px;padding:0 10px;font-weight:700;font-size:14px}
+#sp{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%) skewX(-10deg);text-align:center;white-space:nowrap}#sp b{font:400 clamp(52px,14.5vmin,104px)/.86 "Black Han Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}#sp span{font-weight:700;font-size:14px;margin-left:5px}#nb{display:block;width:min(250px,38vw);height:9px;background:#0009;margin:8px auto 0;overflow:hidden}#nb i{display:block;height:100%;background:#4db8ff;transform-origin:0 0}#sp.nos b{color:#bfe6ff}#nb.full i{background:#8fd8ff}
+#pop{position:absolute;left:50%;top:27%;transform:translateX(-50%) skewX(-10deg);text-align:center;white-space:nowrap;opacity:0}#pop b{font:400 clamp(24px,7vmin,42px)/1 "Black Han Sans",sans-serif}#pop i{font:400 clamp(20px,5vmin,32px)/1 "Black Han Sans",sans-serif;color:var(--o);margin-left:.3em}#pop.go{animation:pp .95s ease-out both}@keyframes pp{0%{opacity:0;transform:translateX(-50%) skewX(-10deg) scale(1.5)}14%,60%{opacity:1;transform:translateX(-50%) skewX(-10deg)}100%{opacity:0;transform:translateX(-50%) skewX(-10deg) translateY(-14px)}}
+#ct{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(120px,46vmin,300px)/1 "Black Han Sans",sans-serif;opacity:0}#ct.go{animation:cc .85s ease-out both}@keyframes cc{0%{opacity:0;transform:skewX(-10deg) scale(1.7)}18%,55%{opacity:1;transform:skewX(-10deg)}100%{opacity:0;transform:skewX(-10deg) scale(.86)}}
+#pl{position:absolute;left:calc(20px + var(--sl));top:calc(78px + var(--st));opacity:0}#pl b{display:block;font:400 clamp(20px,5.4vmin,30px)/1.1 "Black Han Sans",sans-serif}#pl.go{animation:pl 3s ease-out both}@keyframes pl{0%{opacity:0;transform:translateX(-30px)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
+#pad button{position:absolute;border-radius:50%;background:#0b0b0e88;border:2px solid #f4f1eab0;font-weight:700;touch-action:none}#bn{right:calc(20px + var(--sr));bottom:calc(20px + var(--sb));width:104px;height:104px;font:400 20px/1 "Black Han Sans",sans-serif!important;border-color:#7fcdff!important;background:#1279c466!important}#bd{right:calc(136px + var(--sr));bottom:calc(16px + var(--sb));width:84px;height:84px;font-size:15px}#bb{right:calc(30px + var(--sr));bottom:calc(136px + var(--sb));width:70px;height:70px;font-size:15px}#pad button.dn{background:#f4f1eae0!important;color:var(--k)}@media(pointer:fine){#pad{display:none}}
+#tut{position:absolute;left:50%;top:calc(66px + var(--st));transform:translateX(-50%);background:#f4f1eaf2;color:var(--k);text-shadow:none;font-weight:600;padding:8px 16px;white-space:nowrap;opacity:0;transition:opacity .3s}#tut.on{opacity:1}
+/* 멈춤, 결과, 설정 */
+#ps,#en{align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#08080bb8}#ps h2{font-size:46px;margin-bottom:8px}#ps .main,#ps .sub{min-width:230px}
+#en{background:linear-gradient(90deg,#08080be8,#08080b55 60%,#08080b22);align-items:flex-start;padding:0 calc(7vmin + var(--sl))}#eh{font-size:clamp(54px,19vmin,140px);transform:skewX(-10deg);transform-origin:0 100%}#es{font-weight:600;font-size:17px;margin:2px 0 6px}#et{display:grid;grid-template-columns:repeat(4,auto);gap:4px 28px;margin:4px 0 14px}#et div{display:flex;flex-direction:column-reverse}#et dt{font-size:13px;opacity:.85}#et dd{margin:0;font:400 27px/1.1 "Black Han Sans",sans-serif}#ea{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pn{position:absolute;inset:0;z-index:10;background:#0c0c0ff5;padding:calc(5vmin + var(--st)) max(6vmin,calc(50% - 330px));overflow:auto;display:none;touch-action:pan-y;user-select:text;-webkit-user-select:text}.pn.on{display:block}.pn h2{font-size:32px;margin-bottom:12px}.rw{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;padding:5px 0}.rw>span{font-weight:600}.rw p{margin:0;display:flex;flex-wrap:wrap;gap:5px}.rw button{min-height:42px;padding:0 13px;background:#ffffff14;font-weight:600;font-size:14px}.rw button[aria-pressed=true]{background:var(--w);color:var(--k)}.pn li{margin:6px 0}.pn .main{margin:12px 0 0 6px}
+@media(max-aspect-ratio:1/1){#ti{flex-direction:column;gap:2vmin;background:linear-gradient(180deg,#08080bc0,#08080b00 34%,#08080bd8 66%);padding:calc(6vmin + var(--st)) 5vmin calc(5vmin + var(--sb))}#tl{flex:1 1 0;min-height:0}#tl h1{font-size:min(23.5vw,16vh)}#tr{flex:0 1 auto;width:100%;margin:0}#cs{max-height:44vh}#cs button{min-height:60px;padding-block:5px}#go{margin-left:0;flex:1}#pt button{width:29px;height:29px}#cn b{font-size:27px}
+#rk b{font-size:50px}#tm{top:calc(62px + var(--st))}#sp{bottom:auto;top:calc(112px + var(--st))}#sp b{font-size:min(21vw,88px)}#pl{top:calc(232px + var(--st))}#pop{top:33%}#bn{width:112px;height:112px;bottom:calc(34px + var(--sb))}#bd{bottom:calc(30px + var(--sb));right:calc(142px + var(--sr))}#bb{bottom:calc(158px + var(--sb))}#et{grid-template-columns:repeat(2,auto)}#tut{top:calc(300px + var(--st));font-size:14px}}
+@media(max-height:430px) and (min-aspect-ratio:1/1){#cs button{min-height:54px;padding-block:3px}#cs svg{height:42px}#cs b{font-size:19px}#cs span{font-size:12.5px}.main{min-height:50px;font-size:22px}#tr{gap:7px}#cd{display:none}#pt button{width:28px;height:28px}}
+@media(prefers-reduced-motion:reduce){#road b{animation-duration:2s}}
+</style>
+</head>
+<body data-m="load">
+<div id="stage" style="position:absolute;inset:0">
+<canvas id="c"></canvas><canvas id="ov"></canvas>
+<section id="ti">
+  <div id="tl"><h1>서울<em>3AM</em></h1>
+    <div id="car"><div id="cn"><button id="cl" aria-label="이전 차">◀</button><b id="cb"></b><button id="cr" aria-label="다음 차">▶</button></div><p id="cd"></p><div id="pt"></div></div></div>
+  <div id="tr"><div id="cs"></div><div id="go2"><div id="md"><button data-v="1">레이스</button><button data-v="0">혼자</button></div><button class="sub" id="ob">설정</button><button class="sub" id="cb1">출처</button><button class="main" id="go"><span>출발</span></button></div></div>
+</section>
+<section id="hd">
+  <div id="rk"><b id="rn">1</b><span id="rm">/6</span></div><div id="tm"><b id="tt">0:00.0</b><span id="pg"><i id="pi"></i></span></div>
+  <button id="cm">시점</button><button id="pz" aria-label="멈춤"></button><div id="pl"><b id="pn"></b><span id="pd"></span></div>
+  <div id="pop"></div><div id="ct"></div><div id="sp"><b id="sv">0</b><span>km/h</span><span id="nb"><i id="ni"></i></span></div><div id="tut"></div>
+  <div id="pad"><button id="bb">감속</button><button id="bd">드리프트</button><button id="bn">니트로</button></div>
+</section>
+<section id="ps"><h2>멈춤</h2><button class="main" id="rs"><span>계속</span></button><button class="sub" id="rt">처음부터</button><button class="sub" id="ob2">설정</button><button class="sub" id="qt">코스 고르기</button></section>
+<section id="en"><h2 id="eh"></h2><p id="es"></p><dl id="et"></dl><div id="ea"><button class="main" id="e1"><span>다시 달리기</span></button><button class="sub" id="e2">코스 고르기</button></div></section>
+<div id="opt" class="pn"><h2>설정</h2><div id="ol"></div><p style="font-size:14px">터치: 왼쪽 화면 아무 데나 짚고 좌우로 밀면 핸들입니다. 가속은 자동입니다. 드리프트는 꺾으면서 누르고, 꺾는 동안 니트로가 찹니다. 차 옆을 아슬아슬하게 스치거나, 앞차 바로 뒤에 붙거나, 반대 차로를 달려도 찹니다.<br>키보드: 좌우 방향키(A·D) 핸들, 위(W) 가속, 아래(S) 감속, 스페이스 드리프트, Shift 니트로, C 시점, Esc 멈춤</p><button class="main" id="ox"><span>닫기</span></button></div>
+<div id="crd" class="pn"><h2>출처</h2><ul><li>도로와 건물: Overture Maps Foundation, © OpenStreetMap contributors (ODbL), Shi 외 동아시아 건물 외곽 자료(Zenodo 8174931)</li><li>위성사진: Copernicus Sentinel-2(2026년 10월 8일 촬영분 가공). 지형: Terrain Tiles(Mapzen, SRTM 등)</li><li>코스는 실제 도로 중심선을 따라갑니다. 다만 코너는 달릴 수 있게 둥글렸고, 차로 수와 폭, 언덕 경사, 가로등과 표지판 위치는 게임에 맞게 정한 것입니다.</li><li>건물 높이는 대부분 주변 건물과 바닥 면적으로 추정한 값입니다.</li><li>음악(SLIP ANGLE, RED TAILLIGHTS, MIDNIGHT RIVAL)과 타이어·충돌 소리는 SLIP ANGLE에서, 바람 소리는 P-73 서울 상공에서 가져왔습니다. 엔진 소리는 실시간 합성입니다.</li><li>차와 상대 이름은 모두 지어낸 것입니다.</li><li>실제 도로에서는 규정 속도를 지켜 주세요.</li></ul><button class="main" id="cx"><span>닫기</span></button></div>
+<div id="fade"></div>
+</div>
+<div id="load"><div id="road"><b></b></div><h1>서울 3AM</h1><p id="lt">서울 지도를 내려받는 중</p><i><span id="lb"></span></i></div>
+<script src="js/geo.js"></script><script src="js/earcut.min.js"></script><script type="module" src="js/main.js"></script>
+</body>
+</html>
