@@ -88,7 +88,7 @@ export function hero(id) {
 /* 번호판 */
 export function plateTex(t) { const c = document.createElement('canvas'); c.width = 512; c.height = 224; const g = c.getContext('2d'); g.fillStyle = '#e9ecec'; g.fillRect(0, 0, 512, 112); g.strokeStyle = '#1b1d1f'; g.lineWidth = 5; g.strokeRect(5, 5, 502, 102); g.fillStyle = '#17191b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; g.fillText(t, 256, 62); g.fillStyle = '#fff'; g.font = '400 100px "Black Han Sans","IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif'; g.fillText('경찰', 256, 172); const x = new T.CanvasTexture(c); x.generateMipmaps = true; x.minFilter = T.LinearMipmapLinearFilter; x.anisotropy = 4; x.colorSpace = T.NoColorSpace; return x; }
 const FS = /* glsl */`
-in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vK;in float vD;uniform vec4 uDa,uDb;uniform vec2 uGd,uBo;
+in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vK;in float vD;uniform vec4 uDa,uDb;uniform vec2 uGd,uBo;uniform float uOp;
 uniform vec3 uPaint,uPaint2,uFw;uniform vec4 uRd,uRc;uniform float uBr,uSpin,uBlur,uLit,uKind,uNos;uniform sampler2D uPlate;uniform vec4 uCarP;uniform vec3 uCarD;uniform vec4 uGls,uGs; // uRd: s,lat,h,터널
 float bx(float f,float a,float b,float w){return clamp((f-a)/w+.5,0.,1.)*clamp((b-f)/w+.5,0.,1.);}
 // 가로등·터널등이 차체를 훑고 지나가는 반사
@@ -146,7 +146,9 @@ void main(){
   vec3 f0=mix(vec3(.04),alb,metal);vec3 c=alb*(1.-metal*.75)*L;
   vec3 e0=envCity(normalize(mix(R,N,.35)),vP);vec3 lr=lampRef(R,vP);c+=f0*(e0+lampRef(normalize(mix(R,N,.18)),vP)*.35)*(1.-rough*.6)*metal*1.5;
   float fr=.045+.955*pow(1.-nv,5.);vec3 e=uRd.w>.5?vec3(.06):envCity(R,vP);c+=(e+lr)*fr*coat*1.25;c+=lr*coat*.030;
-  c+=em;O=vec4(uRd.w>.5?c:aerial(c,vP),uBlur);}
+  c+=em;if(uOp>0.){ // 고스트: 속이 비치는 푸른 껍질
+    c=mix(c*1.25,vec3(.30,.62,1.)*(.10+dot(c,vec3(.3,.5,.2))*.7),.35)+vec3(.34,.70,1.15)*(pow(1.-nv,2.6)*1.5+.05);O=vec4(uRd.w>.5?c:aerial(c,vP),uOp);return;}
+  O=vec4(uRd.w>.5?c:aerial(c,vP),uBlur);}
 `;
 /* 파손: uDa 앞(왼·가운데·오른)과 오른쪽 옆, uDb 뒤(왼·가운데·오른)와 왼쪽 옆. 0~1 */
 const CRUSH = /* glsl */`uniform vec4 uDa,uDb;uniform vec2 uDz;out float vD;
@@ -160,12 +162,15 @@ vec3 crush(vec3 p){
 export function dent(m, x, z, a, mx = 1) { const S = m.H.S, u = m.m.uniforms, f = z < S.z0 * .5, r = z > S.z1 * .5, D = f ? u.uDa.value : r ? u.uDb.value : x > 0 ? u.uDa.value : u.uDb.value, add = (k, q) => { const v = D[k]; if (v < mx) D[k] = Math.min(mx, v + q * a * (1 - v * .45)); }; if (dent.off) return; if (f || r) { add('x', clamp(.35 - x * .75, 0, 1)); add('y', 1 - clamp(Math.abs(x) - .1, 0, .75)); add('z', clamp(.35 + x * .75, 0, 1)); } else add('w', 1); u.uGd.value.set(Math.max(u.uDa.value.x, u.uDa.value.y, u.uDa.value.z), Math.max(u.uDb.value.x, u.uDb.value.y, u.uDb.value.z)); }
 export function mend(m) { const u = m.m.uniforms; u.uDa.value.set(0, 0, 0, 0); u.uDb.value.set(0, 0, 0, 0); u.uGd.value.set(0, 0); u.uBo.value.set(0, 0); }
 const VS = 'in vec3 aN;in vec4 aK;out vec3 vP;out vec3 vN;out vec3 vL;out vec4 vK;' + CRUSH + 'void main(){vec3 q=crush(position);vec4 w=modelMatrix*vec4(q,1.);vP=w.xyz;vN=mat3(modelMatrix)*aN;vL=position;vK=aK;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}';
-export function carMat(o) { const S = o.S; return makeMat({ side: T.DoubleSide, u: { uPaint: { value: new T.Vector3(...o.paint) }, uPaint2: { value: new T.Vector3(...(o.paint2 || [0, 0, 0])) }, uFw: { value: new T.Vector3(0, 0, -1) }, uRd: { value: new T.Vector4(0, 0, 10, 0) }, uRc: { value: new T.Vector4() }, uBr: { value: 0 }, uSpin: { value: 0 }, uBlur: { value: o.blur ?? 0 }, uLit: { value: 1 }, uNos: { value: 0 }, uKind: { value: o.kind }, uDa: { value: new T.Vector4() }, uDb: { value: new T.Vector4() }, uGd: { value: new T.Vector2() }, uBo: { value: new T.Vector2() }, uDz: { value: new T.Vector2(S.z0, S.z1) }, uPlate: { value: o.plate }, uGls: { value: new T.Vector4(...S.gl) }, uGs: { value: new T.Vector4(...S.sg, o.py || 0, 0) } }, vs: VS, fs: FS }); }
+export function carMat(o) { const S = o.S; return makeMat({ side: T.DoubleSide, tr: o.ghost, po: o.ghost ? -1 : 0, u: { uOp: { value: o.ghost ? .6 : 0 }, uPaint: { value: new T.Vector3(...o.paint) }, uPaint2: { value: new T.Vector3(...(o.paint2 || [0, 0, 0])) }, uFw: { value: new T.Vector3(0, 0, -1) }, uRd: { value: new T.Vector4(0, 0, 10, 0) }, uRc: { value: new T.Vector4() }, uBr: { value: 0 }, uSpin: { value: 0 }, uBlur: { value: o.blur ?? 0 }, uLit: { value: 1 }, uNos: { value: 0 }, uKind: { value: o.kind }, uDa: { value: new T.Vector4() }, uDb: { value: new T.Vector4() }, uGd: { value: new T.Vector2() }, uBo: { value: new T.Vector2() }, uDz: { value: new T.Vector2(S.z0, S.z1) }, uPlate: { value: o.plate }, uGls: { value: new T.Vector4(...S.gl) }, uGs: { value: new T.Vector4(...S.sg, o.py || 0, 0) } }, vs: VS, fs: FS }); }
 const cache = {}, plates = new Map(), plateOf = t => { let x = plates.get(t); if (!x) { plates.set(t, x = plateTex(t)); if (plates.size > 40) { const k = plates.keys().next().value; plates.get(k).dispose(); plates.delete(k); } } return x; };
-export function makeCar(id, paint, paint2, plate, blur) {
-  const H = cache[id] || (cache[id] = hero(id)), zb = H.S.z1, yl = H.F.top(zb) - .155, m = carMat({ S: H.S, paint, paint2, plate: plateOf(plate), blur, kind: id === 'cop' ? 9 : ['tora', 'geum', 'volt', 'je', 'hae', 'mae'].indexOf(id), py: yl - .215 });
+let gz = null; export function makeCar(id, paint, paint2, plate, blur, opt = {}) {
+  const H = cache[id] || (cache[id] = hero(id)), zb = H.S.z1, yl = H.F.top(zb) - .155, m = carMat({ ghost: opt.ghost, S: H.S, paint, paint2, plate: plateOf(plate), blur, kind: id === 'cop' ? 9 : ['tora', 'geum', 'volt', 'je', 'hae', 'mae'].indexOf(id), py: yl - .215 });
   const g = new T.Group(), body = new T.Group(); g.add(body); const b = new T.Mesh(H.body, m); b.renderOrder = -2; b.frustumCulled = false; body.add(b); const wh = [];
   for (const f of [1, 0]) for (const s of [1, -1]) { const p = new T.Group(), w = new T.Mesh(s > 0 ? H.wR : H.wL, m); w.renderOrder = -2; w.frustumCulled = false; p.position.set(s * (f ? H.trackF : H.track), H.S.R, f ? H.S.zf : H.S.zr); p.add(w); g.add(p); wh.push([p, w, f]); }
+  if (opt.ghost) { m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneMinusSrcAlphaFactor; /* 고스트는 속도 흐림을 덜 받게 */
+    // 비치는 차: 먼저 깊이만 그려 뒷면이 겹쳐 보이지 않게 한다
+    gz ||= makeMat({ side: T.DoubleSide, tr: 1, vs: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fs: 'void main(){O=vec4(0.);}' }); gz.colorWrite = false; b.renderOrder = 91; const z = new T.Mesh(H.body, gz); z.renderOrder = 90; z.frustumCulled = false; body.add(z); for (const [p, w] of wh) { w.renderOrder = 91; const y = new T.Mesh(w.geometry, gz); y.renderOrder = 90; y.frustumCulled = false; w.add(y); } }
   return { g, body, m, wh, H, id, spin: 0 };
 }
 /* 교통 차량: 적은 면으로, 인스턴스로 그린다 */
