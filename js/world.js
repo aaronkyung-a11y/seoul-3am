@@ -110,7 +110,7 @@ void main(){
   vec3 V=normalize(uCam-vP),N=vN;float st=vS.x,sd=vD.w/255.,ro=vS.y,kind=vD.z,L=vD.x,H=vD.y,sz=vS.z/2.5;
   float dist=distance(uCam,vP);vec3 alb=pal(st,sd),em=vec3(0);float rough=.82,metal=0.,ao=1.,gl=0.;
   if(kind<.5||kind>2.5){
-    float u=vUV.x,v=vUV.y;float px=max(length(vec2(dFdx(u),dFdy(u))),1e-3),py=max(length(vec2(dFdx(v),dFdy(v))),1e-3);
+    float u=vUV.x,v=vUV.y;float px=max(length(vec2(dFdx(u),dFdy(u))),1e-3),py=max(length(vec2(dFdx(v),dFdy(v))),1e-3);px*=1.25;py*=1.25;
     {float bh=h11(sd*913.+H*.37);alb*=(.80+.38*bh)*mix(vec3(1.06,1.,.92),vec3(.93,1.,1.06),h11(bh*77.));}
     ao=mix(.40,1.,smoothstep(-2.,18.,v))*mix(.93,1.,vn(vec2(u*.35+sd*90.,v*.12)));
     float streak=vn(vec2(u*1.7+sd*50.,v*.05));alb*=.90+.16*streak*smoothstep(H,H*.4,v);
@@ -119,7 +119,7 @@ void main(){
       float fh=st<.5?2.9:st<1.5?3.9:st<3.5?3.4:3.6,bw=st<.5?3.9:st<1.5?1.55:st<2.5?3.1:st<3.5?2.6:3.2;
       float top=H-(st<.5?.9:.7);float nf=max(1.,floor(top/fh+.4)),fy=v/top*nf,fl=floor(fy),ff=fract(fy);fh=top/nf;
       float nb=max(1.,floor(L/bw+.5)),bxx=u/L*nb,bi=floor(bxx),bf=fract(bxx);bw=L/nb;
-      float wx=px/bw,wy=py/fh,fx=smoothstep(.38,1.05,wx),fz=smoothstep(.38,1.05,wy),fade=max(fx,fz);
+      float wx=px/bw,wy=py/fh,fx=smoothstep(.26,.75,wx),fz=smoothstep(.26,.75,wy),fade=max(fx,fz); /* 창 하나가 두 픽셀보다 작아지기 전에 평균 밝기로 넘어간다(그러지 않으면 톱니처럼 깨진다) */
       float id=h21(vec2(bi+sd*311.,fl+sd*71.)),id2=h11(id*91.7+3.);
       float win=0.,cov=.3;vec3 frame=alb;float jit=.012;
       if(st<.5){ // 아파트
@@ -162,14 +162,14 @@ void main(){
         float occ=st<.5?.46:st<1.5?.42:st<2.5?.34:st<3.5?.5:st<4.5?.18:.10;float fr=h21(vec2(fl,sd*991.));
         if(st>.5&&st<1.5)occ=fr<.35?.88:.16;
         // 한 층을 몇 칸씩 묶어 켠다(사무실). 집은 칸마다 다르다
-        float grp=st>.5&&st<1.5?h21(vec2(floor(bi/5.)+sd*71.,fl+sd*13.)):h11(id*37.+sd*5.);float on=step(1.-occ,grp)*step(.10,h11(id*51.));float cg=step(1.-occ,h21(vec2(floor(bxx*.25)+sd*71.,floor(fy*.34)+sd*13.))),f2=smoothstep(1.1,3.2,max(wx*.25,wy*.34));float m=mix(on*(.35+.75*id2),mix(cg*.95,occ*.55,f2)*(.55+.9*h11(sd*37.+H)),fade);
+        float grp=st>.5&&st<1.5?h21(vec2(floor(bi/5.)+sd*71.,fl+sd*13.)):h11(id*37.+sd*5.);float on=step(1.-occ,grp)*step(.10,h11(id*51.));float cg=step(1.-occ,h21(vec2(floor(bxx*.25)+sd*71.,floor(fy*.34)+sd*13.))),f2=smoothstep(.16,.75,max(wx*.25,wy*.34));float m=mix(on*(.35+.75*id2),mix(cg*.95,occ*.55,f2)*(.55+.9*h11(sd*37.+H)),fade);
         float hu=h11(st<1.5&&st>.5?fr*19.+sd*7.:id*7.7);vec3 lc=st>.5&&st<1.5?mix(vec3(1.,.80,.56),vec3(.72,.88,1.),smoothstep(.35,.75,hu)):mix(vec3(1.,.62,.30),vec3(1.,.90,.74),step(.55,hu));
         float inn=mix(.28+1.05*smoothstep(.15,.95,ff)*(.92+.08*sin(bf*11.+id*40.)),.8,fz);
         em+=lc*m*win*inn*(st>.5&&st<1.5?1.55:1.75)*smoothstep(.05,1.,uNight);
       }
     }
     if(uNight>.05)em+=alb*uNight*cityL(vP+vN*9.)*(2.3*exp(-max(v,0.)*.085)+.10);
-    if(uNight>.5&&H>70.&&v>H-1.6&&kind<.5)em+=(sd<.45?vec3(.35,.8,1.7):sd<.75?vec3(1.7,.85,.30):vec3(1.3,1.35,1.4))*1.6*step(.3,sd);
+    if(uNight>.5&&H>70.&&kind<.5)em+=(sd<.45?vec3(.35,.8,1.7):sd<.75?vec3(1.7,.85,.30):vec3(1.3,1.35,1.4))*1.3*step(.3,sd)*bx(v,H-1.6,H+9.,py)*min(1.,1.1/py)*min(1.,1.1/py)*smoothstep(700.,260.,dist); /* 옥상 조명선: 한 픽셀보다 가늘어지면 옅어진다 */
   }else if(kind<1.5){ // 평지붕
     vec2 q=vP.xz;float n=vn(q*.55)*.6+vn(q*2.3)*.4,fw=max(length(dFdx(q)),length(dFdy(q)));
     alb=ro<.5?vec3(.40,.39,.37):ro<1.5?vec3(.22,.22,.23):ro<2.5?vec3(.115,.27,.165):ro<3.5?vec3(.53,.53,.515):ro<4.5?vec3(.12,.19,.29):ro<5.5?vec3(.40,.19,.13):vec3(.52,.47,.39);

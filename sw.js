@@ -26,13 +26,13 @@ const FILES = {
 "data/v_finish.mp3": "e37e7677f5",
 "data/v_record.mp3": "664fb51a64",
 "data/v_win.mp3": "e1fd9b1737",
-"fonts/bhs400k.woff2": "bbcdedd772",
+"fonts/bhs400k.woff2": "4a6154e74d",
 "fonts/bhs400l.woff2": "d3cdfd82ea",
-"fonts/plex400k.woff2": "98bb816a49",
+"fonts/plex400k.woff2": "d184ac30fc",
 "fonts/plex400l.woff2": "b0d0e15939",
-"fonts/plex600k.woff2": "1c4d59ca52",
+"fonts/plex600k.woff2": "dd8e6378f6",
 "fonts/plex600l.woff2": "c4b1a6a7f8",
-"fonts/plex700k.woff2": "ff9a90f95a",
+"fonts/plex700k.woff2": "db8fe73f0a",
 "fonts/plex700l.woff2": "ba4f56dd08",
 "icons/apple-touch-icon.png": "c8ae2761d3",
 "icons/favicon-48.png": "cedf1cf122",
@@ -44,7 +44,7 @@ const FILES = {
 "js/carmodel.js": "da5421af89",
 "js/clouds.js": "a704be4f53",
 "js/cops.js": "fc91a655a7",
-"js/course.js": "89d415c05d",
+"js/course.js": "802f2c0808",
 "js/data.js": "cfdc3b93a7",
 "js/earcut.min.js": "92faec8913",
 "js/env.js": "b5dbcebebd",
@@ -52,20 +52,20 @@ const FILES = {
 "js/geo.js": "02fc1c3f37",
 "js/glsl.js": "53a6f98eff",
 "js/landmarks.js": "f33645c325",
-"js/main.js": "c7c5e3d9bc",
-"js/post.js": "2c9fe193ac",
+"js/main.js": "9c05c361d9",
+"js/post.js": "a7bc41a580",
 "js/props.js": "5b6cc135cc",
 "js/river.js": "e9cb51eed4",
 "js/solid.js": "8aff806643",
 "js/three.min.js": "676c49b5c8",
 "js/tree.js": "5b5b1a3706",
 "js/water.js": "664f3e054c",
-"js/worker.js": "442a0f811d",
-"js/world.js": "4786e1385f",
+"js/worker.js": "7f1725996e",
+"js/world.js": "853d0f6832",
 "manifest.webmanifest": "a38457f77f",
 "pwa.js": "3e646c96cd"
 };
-const CACHE = 's3am-files', VER = '0.4.7', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
+const CACHE = 's3am-files', VER = '0.4.8', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), todo = []; for (const p in FILES) if (!(await c.match(key(p)))) todo.push(p);
   const one = async () => { for (let p; (p = todo.shift());) { const r = await fetch(ROOT + p, { cache: 'no-cache' }); if (!r.ok) throw new Error(p + ' ' + r.status); await c.put(key(p), r); } };

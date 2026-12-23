@@ -2,7 +2,7 @@
 importScripts('geo.js', 'earcut.min.js');
 const G = self.SeoulGeo, { X0, Z0, TX, TZ, TS } = G, Q = 40;
 let D, mask, MW, MH, clear = [], kill = new Set();
-const onRoad = (x, z, y, m) => { const c = G.corr(D, x, z); if (!c || c.e > m) return false; if (c.k === 3) return false; return y === null || Math.abs(y - c.y) < 5.2; };
+const onRoad = (x, z, y, m) => { const c = G.corr(D, x, z); if (!c || c.e > m) return false; if (c.k === 3) return y !== null && Math.abs(y - c.y) < 4; /* 터널 끝에서는 바깥 길이 노면 위로 비어져 나온다 */ return y === null || Math.abs(y - c.y) < 5.2; };
 const rnd = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35); h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
 const maskAt = (x, z, c) => { const i = ((x - X0) / 5) | 0, j = ((z - Z0) / 5) | 0; return i < 0 || j < 0 || i >= MW || j >= MH ? 0 : mask[(j * MW + i) * 4 + c]; };
 
@@ -108,6 +108,8 @@ function farBlock(bx, bz) { // 5 km 덩어리: 큰 건물만 상자로, 높은 �
 // --- 도로와 교량
 const HW = [7.6, 6.6, 5.2, 4.2, 2.9, 2.2, 3.4, 1.9], HWo = [6.6, 6.0, 4.6, 3.5, 2.4, 2.0, 3.2, 1.7];
 class F { constructor() { this.p = []; this.a = []; this.i = []; } }
+/* 터널 문 앞뒤 50 m인가 */
+const nearTun = i => { const K = D.c.C.k, t = K[i] === 3; for (let d = -12; d <= 12; d += 2) if (K[i + d] !== undefined && (K[i + d] === 3) !== t) return true; return false; };
 class S { // 단색 구조물
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
   q(a, b, c, d, col, m) {
@@ -132,8 +134,8 @@ function roadTile(k1) { // 1 km 칸(500 m 칸 넷)
     // 잘게 나눈다
     const pts = []; const n = src.length / 3;
     for (let j = 0; j < n; j++) { const x = src[j * 3], y = src[j * 3 + 1], z = src[j * 3 + 2]; if (j) { const px = src[j * 3 - 3], py = src[j * 3 - 2], pz = src[j * 3 - 1], L = Math.hypot(x - px, z - pz), m = Math.min(200, Math.ceil(L / (br ? 26 : k > 3 ? 24 : 16))); for (let q = 1; q < m; q++) { const f = q / m; pts.push([px + (x - px) * f, py + (y - py) * f, pz + (z - pz) * f]); } } pts.push([x, y, z]); }
-    if (br) for (let j = pts.length - 1; j > 0; j--) { // 코스를 가로지르는 곳은 촘촘히 나눠야 코스에 걸린 조각만 지울 수 있다
-      const a = pts[j - 1], b = pts[j], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < 5) continue; let near = false; for (let f = 0; f <= 1.01 && !near; f += .25) { const c = G.corr(D, a[0] + (b[0] - a[0]) * f, a[2] + (b[2] - a[2]) * f); near = !!c && c.e < 9 && c.k !== 3 && Math.abs(a[1] + (b[1] - a[1]) * f - c.y) < 6; }
+    for (let j = pts.length - 1; j > 0; j--) { // 코스를 가로지르는 곳은 촘촘히 나눠야 코스에 걸린 조각만 지울 수 있다
+      const a = pts[j - 1], b = pts[j], L = Math.hypot(b[0] - a[0], b[2] - a[2]); if (L < 5) continue; let near = false; for (let f = 0; f <= 1.01 && !near; f += .25) { const c = G.corr(D, a[0] + (b[0] - a[0]) * f, a[2] + (b[2] - a[2]) * f); near = !!c && (br ? c.e < 9 && c.k !== 3 && Math.abs(a[1] + (b[1] - a[1]) * f - c.y) < 6 : c.e < 14 && nearTun(c.i)); }
       if (!near) continue; const m = Math.ceil(L / 4), add = []; for (let q = 1; q < m; q++) { const f = q / m; add.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]); } pts.splice(j, 0, ...add);
     }
     let al = 0; const m = pts.length, o = R.p.length / 4, lift = .22 + (7 - k) * .035, L = [], Rr = [], HD = [];
@@ -145,7 +147,10 @@ function roadTile(k1) { // 1 km 칸(500 m 칸 넷)
       const yl = br ? pts[j][1] : G.hAt(D, lx, lz) + lift, yr = br ? pts[j][1] : G.hAt(D, rx, rz) + lift;
       R.p.push(lx - ox, yl, lz - oz, al, rx - ox, yr, rz - oz, al); const fl = (ow ? 1 : 0) | (br ? 2 : 0), W = Math.round(hw * 8); R.a.push(dx * 100, dz * 100, 100, k * 8 + fl, W, 0, 0, 0, dx * 100, dz * 100, -100, k * 8 + fl, W, 0, 0, 0);
       const hid = onRoad(x, z, br ? pts[j][1] : null, hw * .6); HD.push(hid);
-      if (j && !(hid && HD[j - 1])) { const q = o + j * 2; R.i.push(q - 2, q, q + 1, q - 2, q + 1, q - 1); }
+      let poke = false; if (j && !br && !(hid && HD[j - 1])) { // 땅이 갑자기 높아지는 곳(터널 문 옆)에서 노면 위로 비어져 나온 조각은 그리지 않는다
+        const A = L[j - 1], B = Rr[j - 1], U = [lx - ox, yl, lz - oz], V = [rx - ox, yr, rz - oz]; if (G.corr(D, x, z) || G.corr(D, pts[j - 1][0], pts[j - 1][2])) for (let f = .1; f < 1 && !poke; f += .2) for (const g of [0, .5, 1]) { const at = q => (A[q] * (1 - g) + B[q] * g) * (1 - f) + (U[q] * (1 - g) + V[q] * g) * f, c = G.corr(D, at(0) + ox, at(2) + oz); if (c && c.e < .4 && at(1) > c.y - .05 && at(1) < c.y + 5.5) { poke = true; break; } }
+      }
+      if (j && !(hid && HD[j - 1]) && !poke) { const q = o + j * 2; R.i.push(q - 2, q, q + 1, q - 2, q + 1, q - 1); }
       L.push([lx - ox, yl, lz - oz]); Rr.push([rx - ox, yr, rz - oz]);
     }
     if (br) { // 상판 두께, 난간, 교각

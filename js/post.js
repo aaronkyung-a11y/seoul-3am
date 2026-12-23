@@ -30,7 +30,7 @@ uniform sampler2D ao;uniform float ak,sh,asp;uniform vec3 tS,tH;uniform sampler2
 float lm(vec3 c){float l=dot(c,vec3(.3,.59,.11))*ex;return l/(1.+l);}
 vec3 fx(vec2 u){vec2 p=1./rs;vec3 m=texture(t,u).rgb;float M=lm(m),a=lm(texture(t,u+vec2(-1,-1)*p).rgb),b=lm(texture(t,u+vec2(1,-1)*p).rgb),c1=lm(texture(t,u+vec2(-1,1)*p).rgb),d=lm(texture(t,u+vec2(1,1)*p).rgb);float mn=min(M,min(min(a,b),min(c1,d))),mx=max(M,max(max(a,b),max(c1,d)));if(mx-mn<max(.03,mx*.10))return m;vec2 g=vec2(-((a+b)-(c1+d)),(a+c1)-(b+d));float r=max((a+b+c1+d)*.03,.008),k=1./(min(abs(g.x),abs(g.y))+r);g=clamp(g*k,-8.,8.)*p;vec3 A=.5*(texture(t,u+g*(1./3.-.5)).rgb+texture(t,u+g*(2./3.-.5)).rgb),B=A*.5+.25*(texture(t,u-g*.5).rgb+texture(t,u+g*.5).rgb);float l=lm(B);return l<mn||l>mx?A:B;}
 vec3 tmap(vec3 x){x*=ex;const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(B*x,0.,1.);}
-float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ig(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 void main(){vec2 u=vUv;vec2 d=u-c;float r2=dot(d,d);vec4 m0=texture(t,u);m0.rgb=ok(m0.rgb);m0.a=n0(m0.a,1.);vec3 a;
   vec2 vel=vec2(0);
   if(mb>.001){ // 앞 화면에서 이 점이 어디 있었나
@@ -40,7 +40,7 @@ void main(){vec2 u=vUv;vec2 d=u-c;float r2=dot(d,d);vec4 m0=texture(t,u);m0.rgb=
   }
   vel+=d*nb*.05*smoothstep(.02,.30,r2)*min(m0.a,1.); // 니트로: 가장자리가 더 쏠린다
   float vl=length(vel*rs);
-  if(vl>1.2){float j=hh(gl_FragCoord.xy*.37+tm)-.5;vec3 s=vec3(0);float w=0.;const int N=11;for(int i=0;i<N;i++){float k=(float(i)+.5+j)/float(N)-.5;vec4 q=textureLod(t,u+vel*k,0.);float g=mix(.02,1.,min(1.,n0(q.a,1.)*1.2+(1.-m0.a)));q.rgb=min(ok(q.rgb),vec3(24.));s+=q.rgb*g;w+=g;}a=s/w;}
+  if(vl>1.2){float j=ig(gl_FragCoord.xy+floor(fract(tm*3.7)*32.)*5.588)-.5;vec3 s=vec3(0);float w=0.;const int N=11;for(int i=0;i<N;i++){float k=(float(i)+.5+j)/float(N)-.5;vec4 q=textureLod(t,u+vel*k,0.);float g=mix(.02,1.,min(1.,n0(q.a,1.)*1.2+(1.-m0.a)));q.rgb=min(ok(q.rgb),vec3(24.));s+=q.rgb*g;w+=g;}a=s/w;}
   else a=aa>.5?ok(fx(u)):m0.rgb;
   if(em>.01){float k=.0018*em*r2*3.;vec3 o=textureLod(t,u,0.).rgb;a.r=max(0.,a.r+textureLod(t,u+d*k*4.,0.).r-o.r);a.b=max(0.,a.b+textureLod(t,u-d*k*4.,0.).b-o.b);a=ok(a);}
   if(ak>.001){vec2 o=texture(ao,u).rg;float l=dot(a,vec3(.3,.6,.1)),k=ak*exp(-o.g*.002)*(1.-smoothstep(1.2,5.,l));a*=mix(1.,o.r,k);}

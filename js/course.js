@@ -64,7 +64,7 @@ float ln(float d,float w,float p){return clamp((w-abs(d))/p+.5,0.,1.)*min(1.,w*2
 void main(){
   float s=vR.x,lat=vR.y,h=vR.z,jd=vR.w,zn=vZ.x;vec3 V=normalize(uCam-vP),N=normalize(vN);float dist=distance(uCam,vP);
   float ps=max(length(vec2(dFdx(s),dFdy(s))),.002),pl=max(length(vec2(dFdx(lat),dFdy(lat))),.002);vec3 alb,em=vec3(0);float rough=.9,wet=uWet;bool tun=vk>2.5;
-  float hh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); // 장면마다 바뀌지 않는 무늬(바뀌면 젖은 길이 지글거린다)
+  float hh=.5; // 흔들지 않는다: 흔들면 젖은 길에 점무늬가 생기거나 지글거린다
   if(zn<.5){ // 노면
     vec2 q=vP.xz;float n=vn(q*.55),n2=vn(q*7.),n3=vn(vec2(lat*1.1,s*.012)+3.);
     gSn=0.;alb=vec3(.050,.051,.054)*(.72+.42*n+.26*n2)*(.82+.34*n3);
@@ -95,7 +95,7 @@ void main(){
     if(wet>.03){
       // 물막 반사: 세로로 길게 번진다
       float fr=.022+.978*pow(1.-max(dot(vec3(0,1,0),V),0.),5.);float bl=mix(.13,.030,pud);vec3 R0=reflect(-V,N);R0.y=max(R0.y,.012);vec3 e=vec3(0);
-      for(int i=0;i<2;i++){vec3 R=R0;float q=(float(i)+hh*.55)*.5;R.y*=1.+(q-.45)*bl*7.;R.y=max(R.y,.010);R=normalize(R);vec3 b=tun?vec3(.10,.105,.11):envCity(R,vP)*.8;vec4 r=ssr(vP+vec3(0,.03,0),R,hh*.25);e+=.5*mix(b,r.rgb,r.a);}
+      for(int i=0;i<2;i++){vec3 R=R0;float jj=i==0?hh:1.-hh,q=(float(i)+.1+jj*.42)*.5; /* 두 번의 흔들림이 서로 지워져 점무늬가 생기지 않는다 */R.y*=1.+(q-.45)*bl*7.;R.y=max(R.y,.010);R=normalize(R);vec3 b=tun?vec3(.10,.105,.11):envCity(R,vP)*.8;vec4 r=ssr(vP+vec3(0,.03,0),R,jj*.22);e+=.5*mix(b,r.rgb,r.a);}
       c=mix(c,e,clamp(fr*wet*1.15,0.,.92));
     }
     O=vec4(tun?c:aerial(c+em,vP),1.);return;
@@ -165,8 +165,10 @@ export function build(scene, J, D) { // D: 표지·이름 등
   for (let c = 0; c < end; c += CH) {
     const e = Math.min(end, c + CH), i0 = c % n, ox = J.x[i0], oz = J.z[i0], R = new Rib(), F = new Rib(); let pa = -1, pr = null, fa = null;
     for (let q = c; q <= e; q++) {
-      const i = J.loop ? q % n : q, s = q * J.ds, x = J.x[i], y = J.y[i], z = J.z[i], h = J.h[i], k = J.k[i], tx = J.tx[i], tz = J.tz[i], rx = -tz, rz = tx, jd = J.jd[i], P = [], pp = []; const vt = (la, up, nx, ny, nz, zn, v, w = 0) => { P.push([x + rx * la, y + up, z + rz * la, nx * rx + ny * 0, ny, nx * rz, s, la, h, jd, zn, v, w, k]); return P.length - 1; }; const str = (...a) => { for (let j = 1; j < a.length; j++) pp.push([a[j], a[j - 1]]); };
-      str(vt(-h, 0, 0, 1, 0, 0, 0), vt(-h * .5, 0, 0, 1, 0, 0, 0), vt(0, 0, 0, 1, 0, 0, 0), vt(h * .5, 0, 0, 1, 0, 0, 0), vt(h, 0, 0, 1, 0, 0, 0)); const kk = k;
+      const i = J.loop ? q % n : q, s = q * J.ds, x = J.x[i], y = J.y[i], z = J.z[i], h = J.h[i], k = J.k[i], tx = J.tx[i], tz = J.tz[i], rx = -tz, rz = tx, jd = J.jd[i];
+      for (const kk of pa >= 0 && pr[2] !== k ? [pr[2], k] : [k]) { // 종류가 바뀌는 자리(터널 문, 다리 끝)는 앞 종류로 한 번 닫고 새로 시작한다. 그러지 않으면 한 칸이 비어 검은 구멍이 난다
+      const P = [], pp = []; const vt = (la, up, nx, ny, nz, zn, v, w = 0) => { P.push([x + rx * la, y + up, z + rz * la, nx * rx + ny * 0, ny, nx * rz, s, la, h, jd, zn, v, w, kk]); return P.length - 1; }; const str = (...a) => { for (let j = 1; j < a.length; j++) pp.push([a[j], a[j - 1]]); };
+      str(vt(-h, 0, 0, 1, 0, 0, 0), vt(-h * .5, 0, 0, 1, 0, 0, 0), vt(0, 0, 0, 1, 0, 0, 0), vt(h * .5, 0, 0, 1, 0, 0, 0), vt(h, 0, 0, 1, 0, 0, 0));
       if (kk === 3) { // 터널: 벽, 둥근 천장
         const w = h + .5, H0 = 4.4, HT = 7.2; for (const sd of [-1, 1]) { const a = vt(sd * h, 0, 0, 1, 0, 1, 0), b = vt(sd * w, .22, 0, 1, 0, 1, .1), a1 = vt(sd * w, .22, -sd, 0, 0, 3, .22), b1 = vt(sd * w, H0, -sd, 0, 0, 3, H0); sd > 0 ? (str(a, b), str(a1, b1)) : (str(b, a), str(b1, a1)); }
         const A = []; for (let j = 0; j <= 8; j++) { const t = Math.PI * j / 8, la = Math.cos(t) * w, up = H0 + Math.sin(t) * (HT - H0); A.push(vt(la, up, -Math.cos(t) * .6, -Math.sin(t) - .1, 0, 4, up)); } str(...A);
@@ -178,10 +180,10 @@ export function build(scene, J, D) { // D: 표지·이름 등
           const L = [vt(sd * h, 0, -sd, .35, 0, 2, 0), vt(sd * (h + .22), .32, -sd, .35, 0, 2, .32), vt(sd * (h + .22), .32, -sd, .1, 0, 2, .32), vt(sd * (h + .34), .92, -sd, .1, 0, 2, .92), vt(sd * (h + .34), .92, 0, 1, 0, 2, .9), vt(sd * (h + .56), .92, 0, 1, 0, 2, .9), vt(sd * (h + .8), -.8, sd, .2, 0, 2, .3)]; const p4 = (a, b) => sd > 0 ? str(a, b) : str(b, a); p4(L[0], L[1]); p4(L[2], L[3]); p4(L[4], L[5]); p4(L[5], L[6]);
         } else { const cu = J.two ? .17 : .02, L = [vt(sd * h, 0, -sd, .1, 0, 1, .05), vt(sd * h, cu, -sd, .1, 0, 1, .1), vt(sd * h, cu, 0, 1, 0, 1, .1), vt(sd * (h + w), cu, 0, 1, 0, 1, .1), vt(sd * (h + w + 1.6), -.55, sd * .4, .9, 0, 1, -.1)]; const p4 = (a, b) => sd > 0 ? str(a, b) : str(b, a); p4(L[0], L[1]); p4(L[2], L[3]); p4(L[3], L[4]); }
       }
-      const b = R.row(P, ox, oz), sig = kk + (J.two ? 0 : 10); if (pa >= 0) { if (pr[1] === sig) R.join(pa, b, pp); else { R.join(pa, b, pp.slice(0, 4)); } } pa = b; pr = [pp, sig];
+      const b = R.row(P, ox, oz); if (pa >= 0 && pr[2] === kk) R.join(pa, b, pp); pa = b; pr = [pp, 0, kk]; }
       // 울타리
-      const fr = []; for (const sd of [-1, 1]) { let ty = -1, hi = 1.1, of = .32; const cv = J.kap[i], out = cv * sd < 0; if (kk === 3) ty = -1; else if (kk === 2) { ty = 2; hi = 1.25; of = .3; } else if (!J.two) { if (sd > 0) { ty = 1; hi = .85; of = .35; } } else if (J.id === 'D' && sd > 0 && jd > 6) { ty = 1; hi = .85; } else { ty = jd < 6 ? 4 : 0; hi = jd < 6 ? .88 : 1.06; } if (kk !== 3 && Math.abs(cv) > 1 / 125 && out) { ty = 3; hi = 1.5; of = .2; } fr.push([sd, ty, hi, of]); }
-      const fb = F.p.length / 3; for (const [sd, ty, hi, of] of fr) for (const v of [0, hi]) { const la = sd * (h + of), base = kk === 2 ? .42 : J.two && ty !== 4 ? .17 : 0; F.p.push(x + rx * la - ox, y + base + v, z + rz * la - oz); F.n.push(-sd * rx, 0, -sd * rz); F.r.push(s, v, ty, 1); }
+      const fr = []; for (const sd of [-1, 1]) { let ty = -1, hi = 1.1, of = .32; const cv = J.kap[i], out = cv * sd < 0; if (k === 3) ty = -1; else if (k === 2) { ty = 2; hi = 1.25; of = .3; } else if (!J.two) { if (sd > 0) { ty = 1; hi = .85; of = .35; } } else if (J.id === 'D' && sd > 0 && jd > 6) { ty = 1; hi = .85; } else { ty = jd < 6 ? 4 : 0; hi = jd < 6 ? .88 : 1.06; } if (k !== 3 && Math.abs(cv) > 1 / 125 && out) { ty = 3; hi = 1.5; of = .2; } fr.push([sd, ty, hi, of]); }
+      const fb = F.p.length / 3; for (const [sd, ty, hi, of] of fr) for (const v of [0, hi]) { const la = sd * (h + of), base = k === 2 ? .42 : J.two && ty !== 4 ? .17 : 0; F.p.push(x + rx * la - ox, y + base + v, z + rz * la - oz); F.n.push(-sd * rx, 0, -sd * rz); F.r.push(s, v, ty, 1); }
       if (fa) for (let j = 0; j < 2; j++) if (fr[j][1] >= 0 && fa[1][j][1] === fr[j][1]) { const a = fa[0] + j * 2, d = fb + j * 2; F.i.push(a, d, a + 1, a + 1, d, d + 1); } fa = [fb, fr];
     }
     const s0 = c * J.ds, s1 = e * J.ds; let m = new T.Mesh(R.geo(), M.crd); m.position.set(ox, 0, oz); m.renderOrder = 5; add(m, s0, s1, 2600); if (F.i.length) { m = new T.Mesh(F.geo(), M.fence); m.position.set(ox, 0, oz); m.renderOrder = 92; add(m, s0, s1, 700); }
