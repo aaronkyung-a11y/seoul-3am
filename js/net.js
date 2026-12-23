@@ -1,0 +1,125 @@
+/* 자유 주행: 광화문에서 동대문까지 열한 갈래 길. 교차로에서 어디로든 꺾고, 돌아다니는 상대와 만나면 그 자리에서 겨룬다 */
+import * as T from './three.min.js';
+import { W } from './world.js';
+import * as CO from './course.js';
+import { makeCar } from './carmodel.js';
+import { CARS, RIVALS } from './data.js';
+import * as GM from './game.js';
+import * as PR from './props.js';
+import * as AU from './audio.js';
+const { S, P, tr, riv, fx, camS } = GM, G = self.SeoulGeo, at = CO.at, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, ex = (k, dt) => 1 - Math.exp(-k * dt), rnd = (a, b) => a + Math.random() * (b - a), srnd = a => (Math.random() * 2 - 1) * a, mod = (a, n) => ((a % n) + n) % n, wrap = a => mod(a + Math.PI, 6.283185307) - Math.PI, sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+export const N = { J: [], nodes: [], C: null, on: false, duel: null, near: null, foes: [], cams: [], spots: [], hooks: {} };
+/* 명소: 처음 가면 상금 */
+const SPOT = [['광화문', '경복궁의 정문', 0, 0], ['서울시청', '서울광장', 0, .93], ['보신각', '새해 종을 치는 곳', 1, .185], ['탑골공원', '3·1 운동이 시작된 곳', 1, .36], ['종묘', '조선 왕들의 사당', 1, .575], ['창덕궁', '돈화문 앞', 3, .97], ['흥인지문', '서울 성곽의 동쪽 문', 1, .985], ['동대문디자인플라자', '은빛 곡면 건물', 10, .62]];
+/* 과속 단속: [길, 자리, 반대 방향] */
+const CAM = [[1, .25, 0], [1, .74, 1], [2, .45, 0], [2, .72, 1], [4, .62, 0], [0, .62, 1]]; export const CAMV = [150, 210, 270];
+/* ---------- 불러오기 ---------- */
+export async function load() {
+  if (N.C) return N; const d = await fetch('data/net.json').then(r => { if (!r.ok) throw new Error('net ' + r.status); return r.json(); }), st = [], C = { x: [], y: [], z: [], h: [], k: [], wl: [], wr: [], r: [], jn: [], loop: false, two: true, kill: d.kill }, rk = d.roads.map((q, i) => [q.h, i]).sort((a, b) => a[0] - b[0]);
+  d.roads.forEach((q, i) => {
+    const n = q.x.length, f = v => new Array(n).fill(v), J = { id: 'R', rid: i, dir: 1, n_: q.n, loop: false, two: true, ds: q.ds, x: q.x, y: q.y, z: q.z, h: f(q.h), k: f(0), fl: q.fl, fr: q.fr, bl: q.bl, br: q.br, wl: q.wl, wr: q.wr, cl: q.cl, cr: q.cr, jn: q.jn, start: 40, rk: 0, signs: [] }, v = a => a.slice().reverse(), B = { ...J, dir: -1, x: v(q.x), y: v(q.y), z: v(q.z), fl: v(q.fr), fr: v(q.fl), bl: v(q.br), br: v(q.bl), wl: v(q.wr), wr: v(q.wl), cl: v(q.cr), cr: v(q.cl), jn: q.jn.map(([a, w]) => [n - 1 - a, w]), signs: [] };
+    J.rk = Math.min(2, Math.floor(rk.findIndex(a => a[1] === i) / d.roads.length * 3)); B.rk = J.rk; CO.prep(J); CO.prep(B); GM.profile(J); GM.profile(B); J.rev = B; B.rev = J; N.J.push(J); st.push(C.x.length); for (let a = 0; a < n; a++) { C.x.push(q.x[a]); C.y.push(q.y[a]); C.z.push(q.z[a]); C.h.push(q.h); C.k.push(0); C.wl.push(q.wl[a]); C.wr.push(q.wr[a]); C.r.push(i); } for (const [a, w] of q.jn) C.jn.push([a + st[i], w]);
+  });
+  N.st = st; N.C = C; N.nodes = d.nodes; N.nodes.forEach((q, i) => { q.i = i; q.r = q.r.map(([r, i]) => ({ r, i })); }); for (const J of N.J) { J.nd = []; for (const q of N.nodes) for (const e of q.r) if (e.r === J.rid) J.nd.push([e.i, q]); J.nd.sort((a, b) => a[0] - b[0]); J.rev.nd = J.nd.map(([i, q]) => [J.n - 1 - i, q]).reverse(); }
+  // 교차로 앞 표지: 앞 교차로 이름과 거기서 만나는 길
+  for (const J0 of N.J) for (const J of [J0, J0.rev]) { for (const [i, q] of J.nd) { const s = i * J.ds - 84, o = q.r.filter(e => e.r !== J.rid).map(e => N.J[e.r].n_).filter((a, k, L) => a !== J.n_ && L.indexOf(a) === k); if (s > 30) J.signs.push([s, [q.n, o.join(' · ') || J.n_], 0, i > J.n - 8 ? 90 : 0]); } }
+  N.spots = SPOT.map(([n, t, r, f], i) => { const J = N.J[r], o = at(J, f * J.len); return { i, n, t, x: o.x, z: o.z, y: o.y }; });
+  N.cams = CAM.map(([r, f, b], i) => { const J = b ? N.J[r].rev : N.J[r], s = f * J.len, o = at(J, s); J.signs.push([s, ['과속 단속', '최고 속도를 잰다'], '#9a1a14', 0]); return { i, J, s, x: o.x, z: o.z }; });
+  return N;
+}
+/* ---------- 지금 어느 길, 어디인가 ---------- */
+const o1 = {}, o2 = {}, wq = { s: 0, lat: 0, free: false };
+function pr(J, x, z, s0, R = 7) { const n = J.n, i0 = clamp(Math.floor(s0 / J.ds), 0, n - 2); let bd = 1e9, bs = 0, bl = 0; for (let i = Math.max(0, i0 - R); i <= Math.min(n - 2, i0 + R); i++) { const ax = J.x[i], az = J.z[i], dx = J.x[i + 1] - ax, dz = J.z[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), px = x - ax - dx * t, pz = z - az - dz * t, d = px * px + pz * pz; if (d < bd) { bd = d; bs = (i + t) * J.ds; bl = Math.sqrt(d) * (-px * dz + pz * dx > 0 ? 1 : -1); } } wq.s = bs; wq.lat = bl; return wq; }
+const nodeAt = (x, z) => { let b = null, m = 1e9; for (const q of N.nodes) { const d = Math.hypot(x - q.x, z - q.z); if (d < m) { m = d; b = q; } } return [b, m]; };
+function use(J, s) { if (S.J === J) return; S.J = J; P.s = s; N.sw = (N.sw || 0) + 1; }
+/* stepP가 차를 옮긴 다음에 부른다. 길이 바뀌었으면 S.J를 바꾸고, 벽에 걸리는지 알려 준다 */
+export function where() {
+  let J = S.J; const f = Math.sin(P.th), g = -Math.cos(P.th), c = G.corr(W.D, P.x, P.z); let q = pr(J, P.x, P.z, P.s), eJ = Math.abs(q.lat) - J.h[0], i = clamp(Math.floor(q.s / J.ds), 0, J.n - 1), ac = f * J.tx[i] + g * J.tz[i];
+  if (c) { const r = N.C.r[c.i]; if (r !== J.rid) { const B = N.J[r], bi = c.i - N.st[r], ab = f * B.tx[bi] + g * B.tz[bi]; if (eJ > -.9 || Math.abs(ab) > .8 && Math.abs(ac) < .62) { const s = (bi + c.t) * B.ds; ab >= 0 ? use(B, s) : use(B.rev, B.len - s); J = S.J; ac = Math.abs(ab); q = pr(J, P.x, P.z, P.s, 3); } } }
+  if (ac < -.2) { use(J.rev, J.len - q.s); J = S.J; q = pr(J, P.x, P.z, P.s, 3); }
+  q.free = false; if (Math.abs(q.lat) > J.h[0] - 1) {
+    const [n, d] = nodeAt(P.x, P.z); if (d < n.R - 1.1) q.free = true; else { const e = c ? c.i - N.st[N.C.r[c.i]] : 1, JC = c && N.J[N.C.r[c.i]], cap = c && (e <= 0 && c.t < .02 || e >= JC.n - 2 && c.t > .98); if (cap && d < n.R + 14) { // 길 끝을 둘러싼 교차로 원판의 가장자리
+      const nx = (P.x - n.x) / d, nz = (P.z - n.z) / d, k = f * nx + g * nz; P.x = n.x + nx * (n.R - 1.15); P.z = n.z + nz * (n.R - 1.15); if (k > 0) { const s = f * -nz + g * nx > 0 ? 1 : -1, im = P.v * k; P.th = Math.atan2(-nz * s, -(nx * s)) + s * -.04; P.v = Math.max(P.v * .6, P.v - im * .5); if (im > 2.5) { camS.k = Math.min(.9, camS.k + im * .03); AU.sfx(im > 8 ? 'crash' : 'crash2', clamp(im / 9, .3, 1), 1, 0, .12); fx.spark(P.x + nx, P.y + .4, P.z + nz, P, 14, 0); GM.dentP(.6, -1, im * .012, .9); } } q = pr(J, P.x, P.z, P.s, 3); q.free = true; } }
+  }
+  return q;
+}
+/* ---------- 차선과 교차로 넘기 ---------- */
+const LN = new Map(), lanes = J => { let l = LN.get(J.h[0]); if (!l) LN.set(J.h[0], l = CO.lanes(J, J.h[0]).filter(q => q[1] > 0).map(q => q[0])); return l; };
+function hop(c, n, to) { // 교차로 n에서 다른 길로
+  const L = []; for (const e of n.r) { const J = N.J[e.r]; if (e.r === c.J.rid) continue; if (e.i < J.n - 12) L.push([J, e.i]); if (e.i > 12) L.push([J.rev, J.n - 1 - e.i]); } const q = to ? L.find(a => a[0] === to) : L[Math.random() * L.length | 0]; if (!q) return false;
+  at(c.J, c.s, o1); const x = o1.x - o1.tz * c.lat, z = o1.z + o1.tx * c.lat; c.J = q[0]; c.s = q[1] * c.J.ds + 5; c.li = Math.random() * lanes(c.J).length | 0; c.lat = lanes(c.J)[c.li]; at(c.J, c.s, o1); c.ox = x - (o1.x - o1.tz * c.lat) + (c.ox || 0); c.oz = z - (o1.z + o1.tx * c.lat) + (c.oz || 0); c.nt = 1.5; return true;
+}
+function cruise(c, dt, v) { // 길을 따라가다 교차로에서 가끔 꺾는다
+  const J = c.J; c.nt = Math.max(0, (c.nt || 0) - dt); const s0 = c.s; c.s += v * dt; if (c.nt <= 0) for (const [i, n] of J.nd) { const s = i * J.ds - 7; if (s0 <= s && c.s > s) { const end = i > J.n - 12; if (end || Math.random() < .3) { hop(c, n); break; } } } if (c.s > c.J.len - 3) { const [n] = nodeAt(c.x, c.z); if (!hop(c, n)) c.s = c.J.len - 3; }
+  const k = Math.exp(-dt * 1.7); c.ox = (c.ox || 0) * k; c.oz = (c.oz || 0) * k; const L = lanes(c.J); c.lat += clamp(L[(c.li || 0) % L.length] - c.lat, -2 * dt, 2 * dt); at(c.J, c.s, o1); const x = o1.x - o1.tz * c.lat + c.ox, z = o1.z + o1.tx * c.lat + c.oz, dx = x - (c.x ?? x), dz = z - (c.z ?? z), m = Math.hypot(dx, dz), th = m > .02 && m < 6 && Math.abs(c.ox) + Math.abs(c.oz) > .4 ? Math.atan2(dx, -dz) : Math.atan2(o1.tx, -o1.tz); c.th = c.th === undefined ? th : c.th + wrap(th - c.th) * ex(8, dt); c.x = x; c.z = z; c.y = o1.y; c.g = o1.g;
+}
+/* ---------- 시작 ---------- */
+export function start() {
+  N.on = true; S.net = NET; const J = N.J[0].rev, s = J.len - 420; S.J = J; at(J, s, o1); P.s = s; P.lat = lanes(J)[0]; P.x = o1.x - o1.tz * P.lat; P.z = o1.z + o1.tx * P.lat; P.y = o1.y; P.th = Math.atan2(o1.tx, -o1.tz); P.v = 0; S.st = 'race'; S.cut = 1; camS.y = P.th; camS.gy = undefined; tr.length = 0; for (const r of riv) W.scene.remove(r.m.g); riv.length = 0; N.duel = null; N.near = null; N.earn = 0; N.t = 0; N.route = null; if (N.beam) N.beam.visible = false;
+  RIVALS.slice(0, 4).forEach((R, i) => { const m = makeCar(R.c, R.p, null, R.pl, .10, { look: R.look }), J = [N.J[1], N.J[2].rev, N.J[4], N.J[1].rev][i]; W.scene.add(m.g); riv.push({ ...R, i, m, spec: CARS.find(q => q.id === R.c), J, s: J.len * [.16, .55, .3, .5][i], li: 0, lat: lanes(J)[0], v: 17, sl: 0, nos: 0, br: 0, vl: 0, cool: 0, ph: rnd(0, 9), x: undefined }); }); for (const r of riv) cruise(r, 0, 0); populate(1);
+}
+export function stop() { N.on = false; S.net = null; N.duel = null; if (N.beam) N.beam.visible = false; }
+/* ---------- 일반 차 ---------- */
+const COL = [[.60, .60, .58], [.60, .60, .58], [.016, .016, .018], [.016, .016, .018], [.22, .23, .24], [.10, .105, .11], [.03, .08, .22], [.25, .02, .02]], TAXI = [[.72, .20, .010], [.42, .43, .42]], BUS = [[.02, .10, .36], [.03, .24, .08]];
+function populate(first) {
+  const want = Math.round(15 * S.traf); for (let q = 0; q < (first ? 260 : 6) && tr.length < want; q++) { const J0 = N.J[Math.random() * N.J.length | 0], J = Math.random() < .5 ? J0 : J0.rev, s = rnd(20, J.len - 20); at(J, s, o1); const d = Math.hypot(o1.x - P.x, o1.z - P.z), fr = (o1.x - P.x) * Math.sin(P.th) - (o1.z - P.z) * Math.cos(P.th); if (d > 460 || d < (first ? 60 : fr > 0 ? 270 : 130)) continue; const L = lanes(J), li = Math.random() * L.length | 0; if (tr.some(c => c.J === J && Math.abs(c.s - s) < 22 && Math.abs(c.lat - L[li]) < 2.5)) continue;
+    const r = Math.random(), k = r < .56 ? 'sedan' : r < .77 ? 'suv' : r < .88 ? 'truck' : 'bus', tx = k === 'sedan' && Math.random() < .42, c = { J, s, li, dir: 1, lat: L[li], k, tx, col: tx ? TAXI[Math.random() < .7 ? 0 : 1] : k === 'bus' ? BUS[Math.random() * 2 | 0] : k === 'truck' ? [.05, .13, .34] : COL[Math.random() * COL.length | 0], v: rnd(10, 15) * (k === 'bus' || k === 'truck' ? .88 : 1), i: GM.kind(k), br: 0, fly: null }; cruise(c, 0, 0); tr.push(c); }
+}
+function toss(c, V, sd, k, mine) { const f = Math.sin(P.th), g = -Math.cos(P.th), si = sd * rnd(4.5, 11) * k; c.fly = { t: 0, x: c.x, y: c.y, z: c.z, th: c.th, r: 0, p: 0, vx: f * V - g * si, vz: g * V + f * si, vy: rnd(6.2, 10.5) * (.35 + .65 * k), wy: srnd(4) * k, wr: sd * rnd(4, 9) * k, wp: srnd(4) * k, b: mine }; }
+function flying(c, dt, up0) { // 날아간다. 길 밖으로는 나가지 않는다
+  const f = c.fly; f.t += dt; f.vy -= 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; const q = G.corr(W.D, f.x, f.z), y = q ? q.y : c.y; if (q && q.e > -.9) { const [n, d] = nodeAt(f.x, f.z); if (d > n.R - 1) { const C = N.C, dx = C.x[q.i + 1] - C.x[q.i], dz = C.z[q.i + 1] - C.z[q.i], l = Math.hypot(dx, dz) || 1, sd = Math.sign(q.lat), nx = -dz / l * sd, nz = dx / l * sd, vn = f.vx * nx + f.vz * nz, o = q.e + .9; f.x -= nx * o; f.z -= nz * o; if (vn > 0) { f.vx -= nx * vn * 1.4; f.vz -= nz * vn * 1.4; } } }
+  if (f.y < y) { f.y = y; if (f.vy < -3) fx.spark(f.x, f.y + .2, f.z, { th: f.th, v: 12 }, 8, 0); f.vy = Math.abs(f.vy) * .28; const k = Math.exp(-dt * 4); f.vx *= k; f.vz *= k; f.wr *= .55; f.wp *= .4; f.wy *= .8; } f.th += f.wy * dt; f.r += f.wr * dt; f.p += f.wp * dt; const k = f.y <= y + .02 ? ex(3.4, dt) : 0; f.r = lerp(f.r, Math.round(f.r / Math.PI) * Math.PI, k); f.p = lerp(f.p, 0, k * 1.5); c.x = f.x; c.y = f.y; c.z = f.z; c.th = f.th; return Math.abs(Math.sin(f.r)) * up0 + (Math.cos(f.r) < 0 ? 1.45 * -Math.cos(f.r) : 0);
+}
+/* ---------- 부딪힘 ---------- */
+function hits(dt) {
+  const f = Math.sin(P.th), g = -Math.cos(P.th), ram = P.ram > 0; P.sp = Math.max(0, P.sp - dt * 1.6); S.bcT -= dt; if (S.bcT < 0) S.bc = 0;
+  for (const c of [...tr, ...riv]) {
+    const R = !!c.m, dx = c.x - P.x, dz = c.z - P.z; if (dx * dx + dz * dz > 1600) { c.ds = undefined; continue; } const ds = dx * f + dz * g, dl = -dx * g + dz * f, a = wrap(c.th - P.th), ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)), L = R ? 2.2 : c.i.L / 2, w = R ? .97 : c.i.w, hl = ca * L + sa * w + 2.1, hw = sa * L + ca * w + .92, vv = c.fly ? 0 : c.v * Math.cos(a), rel = P.v - vv, sd = Math.sign(dl) || 1, p0 = c.ds; c.ds = ds; if (c.fly && c.fly.t < .5) continue;
+    const heavy = !ram && !R && P.spec.mass > 1.45 && c.k !== 'bus' && c.k !== 'truck' && P.v > 26, safe = R && !N.duel; // 겨루는 중이 아니면 상대를 날리지 않는다
+    if ((ram && !safe || heavy) && ds > -hl * .7 && ds < hl + .4 && Math.abs(dl) < hw + .3) { if (c.fly && c.fly.y - P.y > 1.8) continue; const big = c.k === 'bus' || c.k === 'truck'; toss(c, P.v * rnd(1, 1.12) * (big ? .95 : 1), sd, big ? .68 : 1, 1); GM.aim(f, g); if (R) { GM.dentC(c, sd * .3, 1, .75); GM.dentC(c, -sd, 0, .6); c.hit = 1; } GM.dentP(clamp(dl * .5, -.8, .8), -1, .035, .82); GM.boom(c.x, c.y, c.z, big, R ? c.p : c.col); if (R) { c.s = P.s + ds; c.lat = P.lat + dl; GM.takedown(c, c.n); } if (heavy) P.v *= .975; continue; }
+    if (Math.abs(ds) < hl && Math.abs(dl) < hw) { const pl = hw - Math.abs(dl), pd = hl - Math.abs(ds); if (pl < pd * .5 || c.fly) { P.x += g * sd * pl * .6; P.z -= f * sd * pl * .6; P.th -= sd * .012; P.v *= .993; if (P.v - vv > 2 && (c.ht || 0) <= 0) { c.ht = .3; camS.k = Math.min(.8, camS.k + .16); AU.sfx('crash2', .7, 1, sd * .5, .16); fx.spark(P.x - g * sd, P.y + .5, P.z + f * sd, P, 12, -sd); GM.dentP(sd, 0, .05, .6); if (R) GM.dentC(c, -sd, 0, .05, .6); } if (!R) c.lat += sd * .2; }
+      else if (ds > 0) { const im = Math.abs(rel); if (R || im < 5) { const d = Math.max(0, P.v - vv); P.v -= d * .45; if (R) c.v += d * .5; P.x -= f * pd * .5; P.z -= g * pd * .5; if (d > 4) { AU.sfx('crash', .5, 1.1, 0, .2); camS.k = Math.min(1, camS.k + .2); GM.dentP(dl * .5, -1, d * .01, .8); } } else { const big = c.k === 'bus' || c.k === 'truck'; GM.aim(f, g); toss(c, P.v * (big ? .34 : .62), sd, big ? .3 : .6, 0); GM.dentP(clamp(dl * .55, -.8, .8), -1, (big ? .28 : .14) * clamp(im / 45, .4, 1.4)); PR.debris(P.x + f * 2, P.y, P.z + g * 2, c.col, f * P.v, g * P.v, 6); P.v = Math.max(4, P.v * (big ? .72 : .90)); P.rec = 1.4; S.combo = 0; camS.k = Math.min(1.1, .32 + im * .007); AU.sfx('crash', big ? 1 : .8, big ? .75 : 1.05); AU.sfx('clank', .8, .9); AU.thump(80, 30, .4, 1); fx.spark(P.x + f * 2, P.y + .6, P.z + g * 2, P, 40, 0); S.hooks.crash && S.hooks.crash(im); } }
+      else if (R && c.v > P.v) { c.v = P.v - 1; } }
+    else if (!R && !c.fly && p0 > 0 && ds <= 0 && Math.abs(dl) < hw + 1.25 && rel > 14) GM.near(c, dl, rel); if (ds > 6 && ds < 30 && Math.abs(dl) < 1.5 && ca > .9 && P.v > 40) P.sp = Math.min(1, P.sp + dt * 2.6); c.ht = Math.max(0, (c.ht || 0) - dt);
+  }
+}
+/* ---------- 대결: 만난 자리에서 다른 교차로까지 ---------- */
+function plan(J, s) { // 앞으로 달리며 갈 만한 곳: [교차로들]을 이어 1.4~3 km
+  const len = (q, a, b) => Math.abs(a - b) * q.ds; let best = null; for (let k = 0; k < 60; k++) { let CJ = J, i = s / J.ds, L = 0; const legs = [], seen = new Set(); for (let h = 0; h < 7; h++) { const A = CJ.nd.filter(q => q[0] > i + (h ? 10 : 30)); if (!A.length) break; const m = Math.min(A.length - 1, Math.random() * Math.min(3, A.length) | 0), [e, n] = A[m]; if (seen.has(n)) break; seen.add(n); L += len(CJ, i, e); legs.push([CJ, i, e, n]); if (L > 1500 && (Math.random() < .5 || L > 2300)) break; const O = []; for (const q of n.r) { const B = N.J[q.r]; if (q.r === CJ.rid) continue; if (q.i < B.n - 20) O.push([B, q.i]); if (q.i > 20) O.push([B.rev, B.n - 1 - q.i]); } if (!O.length) break; const o = O[Math.random() * O.length | 0]; CJ = o[0]; i = o[1]; } if (L > 1300 && L < 3200 && legs.length > 1) { const sc = -Math.abs(legs.length - 3) - Math.abs(L - 2100) / 900 + Math.random(); if (!best || sc > best.sc) best = { sc, legs, L }; } } return best;
+}
+function route(p) { // 이어 붙인 가운데 선을 둥글려 코스 하나로 만든다
+  let X = [], Z = []; for (const [J, a, b] of p.legs) for (let i = Math.floor(a); i <= Math.floor(b); i++) { X.push(J.x[i]); Z.push(J.z[i]); } const ds = 4, S0 = [0]; for (let i = 1; i < X.length; i++) S0.push(S0[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1])); const n = Math.max(8, Math.round(S0[S0.length - 1] / ds)); let x = [], z = []; for (let i = 0, j = 0; i <= n; i++) { const s = i / n * S0[S0.length - 1]; while (j < S0.length - 2 && S0[j + 1] < s) j++; const f = clamp((s - S0[j]) / (S0[j + 1] - S0[j] || 1), 0, 1); x.push(lerp(X[j], X[j + 1], f)); z.push(lerp(Z[j], Z[j + 1], f)); }
+  for (let k = 0; k < 26; k++) { const a = x.slice(), b = z.slice(); for (let i = 1; i < x.length - 1; i++) { x[i] = (a[i - 1] + a[i] * 2 + a[i + 1]) / 4; z[i] = (b[i - 1] + b[i] * 2 + b[i + 1]) / 4; } } const m = x.length, y = x.map((q, i) => { const c = G.corr(W.D, q, z[i]); return c ? c.y : P.y; }), f = v => new Array(m).fill(v), R = CO.prep({ id: 'Q', loop: false, two: true, ds, x, y, z, h: f(8.6), k: f(0), wl: f(3), wr: f(3), jn: [], start: 0 }); GM.profile(R); R.turn = p.legs.slice(1).map(([J, i, , ], k) => { const L = p.legs[k], A = L[0], ei = Math.min(A.n - 1, Math.floor(L[2])), bi = Math.min(J.n - 1, Math.floor(i)), cx = A.tx[ei] * J.tz[bi] - A.tz[ei] * J.tx[bi], q = L[3]; return { x: q.x, z: q.z, n: q.n, r: J.n_, d: cx > 0 ? 1 : -1 }; }); let k0 = 0; for (const t of R.turn) { let b = 1e9; for (let i = k0; i < m; i++) { const d = Math.hypot(x[i] - t.x, z[i] - t.z); if (d < b) { b = d; t.s = i * ds; k0 = i; } } } return R;
+}
+export function duel() {
+  const r = N.near; if (!r || N.duel) return false; const p = plan(S.J, P.s) || plan(S.J.rev, S.J.len - P.s); if (!p) { N.hooks.say && N.hooks.say('여기서는 갈 곳이 없다', '큰길로 나가 다시 만난다'); return false; } const R = route(p), g = p.legs[p.legs.length - 1][3]; N.route = R; const h = pr2(R, r.x, r.z, 0, 40); N.duel = { r, R, g, t: 0, len: R.len, ps: pr2(R, P.x, P.z, 0, 40).s, done: 0, ti: 0 }; r.rs = h.s; r.rl = clamp(h.lat, -7, 7); r.v = Math.max(P.v, r.v); r.nos = 0; N.near = null; N.hooks.meet && N.hooks.meet(null); beam(g); AU.beep(1); AU.sfx('blowoff', .8, .8); N.hooks.duel && N.hooks.duel(r, g, R.len); return true;
+}
+const pq = { s: 0, lat: 0 }; function pr2(J, x, z, s, R) { const q = pr(J, x, z, s, R); pq.s = q.s; pq.lat = q.lat; return pq; }
+function beam(g) { // 도착지 빛기둥
+  if (!N.beam) { const ge = new T.BufferGeometry(), K = 40, a = [], u = [], ix = []; for (let i = 0; i <= K; i++) { const t = i / K * 6.28318; for (const y of [0, 1]) { a.push(Math.cos(t) * 9, y, Math.sin(t) * 9); u.push(i / K, y); } if (i < K) { const b = i * 2; ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } } ge.setAttribute('position', new T.BufferAttribute(new Float32Array(a), 3)); ge.setAttribute('uv', new T.BufferAttribute(new Float32Array(u), 2)); ge.setIndex(ix); N.beam = new T.Mesh(ge, new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'out vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'in vec2 q;uniform float t;out vec4 O;void main(){float a=pow(1.-q.y,2.2)*(.55+.45*step(.5,fract(q.y*26.-t*1.6)))*smoothstep(0.,.01,q.y);O=vec4(vec3(1.,.42,.06)*a*1.5,0.);}' })); N.beam.scale.y = 130; N.beam.renderOrder = 96; N.beam.frustumCulled = false; W.scene.add(N.beam); } N.beam.position.set(g.x, g.y, g.z); N.beam.visible = true;
+}
+function stepDuel(dt) {
+  const D = N.duel; if (!D) return; D.t += dt; const q = pr2(D.R, P.x, P.z, D.ps + P.v * dt, 9); if (Math.abs(q.lat) < 45) D.ps = Math.max(D.ps - 40, q.s); D.off = Math.abs(q.lat) > 45; const wd = Math.hypot(P.x - D.g.x, P.z - D.g.z) < D.g.R + 4; S.rank2 = D.ps >= D.r.rs ? 1 : 2; while (D.ti < D.R.turn.length && D.ps > D.R.turn[D.ti].s + 6) D.ti++;
+  const foe = D.r.rs > D.len - 14; if (wd || foe || Math.hypot(P.x - D.r.x, P.z - D.r.z) > 1500) { const win = wd && !D.lost; N.duel = null; N.route = null; N.beam.visible = false; const r = D.r; r.cool = 40; r.nos = 0; back(r); N.hooks.end && N.hooks.end(win, r, D); }
+}
+function back(r) { const c = G.corr(W.D, r.x, r.z); if (!c) return; const B = N.J[N.C.r[c.i]], i = c.i - N.st[B.rid], J = Math.sin(r.th) * B.tx[i] - Math.cos(r.th) * B.tz[i] >= 0 ? B : B.rev; r.J = J; r.s = J === B ? (i + c.t) * B.ds : B.len - (i + c.t) * B.ds; at(J, r.s, o1); const L = lanes(J); r.li = 0; r.lat = L[0]; r.ox = r.x - (o1.x - o1.tz * r.lat); r.oz = r.z - (o1.z + o1.tx * r.lat); r.nt = 1; }
+/* ---------- 돌아다니는 상대 ---------- */
+function stepFoe(r, dt) {
+  r.ph += dt; r.cool = Math.max(0, r.cool - dt); const D = N.duel && N.duel.r === r ? N.duel : null;
+  if (r.fly) { const u = flying(r, dt, .95), f = r.fly; GM.place(r.m, f.x, f.y + u, f.z, f.th, 0, 0, 0, dt, P.lat, P.s, 10, 1, 0); r.m.g.rotation.set(f.p, -f.th, f.r); r.v = Math.hypot(f.vx, f.vz); if (f.t > 2.4 && f.y <= r.y + .05) { r.fly = null; if (D) { const q = pr2(D.R, r.x, r.z, r.rs + r.v * 2, 60); r.rs = Math.max(r.rs, q.s); r.rl = clamp(q.lat, -7, 7); r.v = Math.max(20, P.v * .7); } else back(r); } return; }
+  if (D) { const R = D.R, i = clamp(Math.floor((r.rs + r.v * .15) / R.ds), 0, R.n - 1), L = GM.LV[S.lv ?? 1], gap = r.rs - D.ps, up = 1 + ((P.spec.vm / 84 * .6 + P.spec.a0 / 12.8 * .4) - 1) * .5; let k = [.80, .895, .965, 1.02][S.lv ?? 1] * up * (gap > 0 ? 1 - .16 * sst(30, 200, gap) : 1 + .20 * sst(25, 200, -gap)); r.nos = gap < -30 && Math.sin(r.ph * .6) > .2 ? 1 : 0; const vm = Math.min(R.v[i] * (.30 + .80 * k), r.spec.vm * k * (1 + r.nos * .12)), a = r.v < vm ? r.spec.a0 * Math.max(.05, 1 - Math.pow(r.v / (r.spec.vm * 1.1), 1.8)) + r.nos * 5 : -Math.min(17, (r.v - vm) * 4); r.br = a < -3 ? 1 : 0; r.v = Math.max(0, r.v + a * dt); let w = 3.4 + Math.sin(r.ph * .4) * 2; const f = Math.sin(r.th), g = -Math.cos(r.th); for (const c of tr) { if (c.fly) continue; const dx = c.x - r.x, dz = c.z - r.z, ds = dx * f + dz * g, dl = -dx * g + dz * f; if (ds > -3 && ds < Math.max(22, r.v * .8) && Math.abs(dl) < 3) { w = r.rl + (dl > 0 ? -4 : 4); if (Math.abs(ds) < 4.2 && Math.abs(dl) < 1.9) { toss(c, r.v, Math.sign(dl) || 1, .7, 0); r.v *= .95; AU.sfx('crash', .5 * clamp(1 - Math.hypot(c.x - P.x, c.z - P.z) / 150, 0, 1)); } } } w = clamp(w, -7.4, 7.4); r.rl += clamp((w - r.rl) * 1.8, -6.5, 6.5) * dt * sst(3, 18, r.v); r.rs = Math.min(R.len - 5, r.rs + r.v * dt); at(R, r.rs, o1); const x = o1.x - o1.tz * r.rl, z = o1.z + o1.tx * r.rl, dx = x - r.x, dz = z - r.z, m = Math.hypot(dx, dz); if (m > 6) { const q = 1 - Math.exp(-dt * 3); r.x += dx * q; r.z += dz * q; } else { r.x = x; r.z = z; } r.y = o1.y; const th = Math.atan2(o1.tx, -o1.tz); r.sl = lerp(r.sl, clamp(o1.kap * r.v * r.v / 24, -1, 1) * .22, ex(5, dt)); r.th += wrap(th - r.th) * ex(10, dt); }
+  else { const d = Math.hypot(P.x - r.x, P.z - r.z); r.v = lerp(r.v, d < 60 && Math.cos(wrap(r.th - P.th)) > .3 ? clamp(P.v * ((r.x - P.x) * Math.sin(P.th) - (r.z - P.z) * Math.cos(P.th) > 0 ? .97 : .88), 12, 34) : 17, ex(1.2, dt)); r.sl = 0; r.nos = 0; r.br = 0; cruise(r, dt, r.v); }
+  GM.place(r.m, r.x, r.y, r.z, r.th, r.sl, 0, 0, dt, P.lat, P.s, r.v, r.br, 0); r.m.m.uniforms.uNos.value = r.nos; r.m.m.uniforms.uBlur.value = clamp(Math.abs(P.v - r.v) / Math.max(20, P.v), .04, .7);
+}
+/* ---------- 매 장면 ---------- */
+const NET = {
+  where, step(dt) {
+    N.t += dt; S.t += dt; for (let i = tr.length - 1; i >= 0; i--) { const c = tr[i], d = Math.hypot(c.x - P.x, c.z - P.z); if (d > 540 || c.fly && c.fly.t > 3.4) tr.splice(i, 1); } populate(0);
+    for (const c of tr) { if (c.fly) { c.up_ = flying(c, dt, c.i.w); if (S.dmg) c.dm = Math.max(c.dm || 0, Math.min(c.fly.b ? 1 : .6, c.fly.t * 9 + .1)); continue; } let v = c.v; const f = Math.sin(c.th), g = -Math.cos(c.th); for (const e of [...tr, P]) { if (e === c || e.fly) continue; const dx = e.x - c.x, dz = e.z - c.z; if (dx * dx + dz * dz > 300) continue; const ds = dx * f + dz * g, dl = -dx * g + dz * f; if (ds > 0 && ds < 15 && Math.abs(dl) < 2.1) v = Math.min(v, Math.max(0, (ds - 6.5) * 1.2)); } c.vv = lerp(c.vv ?? v, v, ex(3, dt)); c.br = c.vv < c.v * .7 ? .8 : 0; cruise(c, dt, c.vv); }
+    for (const r of riv) stepFoe(r, dt); hits(dt); stepDuel(dt); GM.drawCars();
+    // 가까이 만난 상대
+    let b = null, m = 26; if (!N.duel) for (const r of riv) { const d = Math.hypot(P.x - r.x, P.z - r.z); if (!r.fly && r.cool <= 0 && d < m) { m = d; b = r; } } if (b !== N.near) { N.near = b; N.hooks.meet && N.hooks.meet(b); }
+    for (const q of N.spots) if (Math.hypot(P.x - q.x, P.z - q.z) < 42) N.hooks.spot && N.hooks.spot(q); for (const q of N.cams) if (S.J === q.J && P.s >= q.s && q.p < q.s && q.s - q.p < 30 && P.v > 12) N.hooks.cam && N.hooks.cam(q, P.v * 3.6); for (const q of N.cams) q.p = S.J === q.J ? P.s : 1e9;
+    if (N.beam) N.beam.material.uniforms.t.value = N.t;
+  }
+};

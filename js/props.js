@@ -31,7 +31,7 @@ export function debris(x, y, z, col, vx, vz, n = 8) { for (let i = 0; i < n + 5;
 export function bumper(x, y, z, col, vx, vz, th) { if (C.length > 84) C.shift(); C.push({ x, y: y + .5, z, vx: vx * .82 + srnd(3), vz: vz * .82 + srnd(3), vy: rnd(3.5, 7), r: 0, p: 0, a: -th, wr: srnd(7), wp: rnd(-9, 9), t: 0, l: 3.2, k: 1, c: col, g: y, kd: 'bump' }); }
 const put = (k, x, y, z, ex_, ey, ez, s, c, bl) => { const m = M[k], cc = U.uCam.value; if (m.n >= K[k].n || Math.abs(x - cc.x) < 2.2 && Math.abs(z - cc.z) < 2.2 && Math.abs(y - cc.y) < 2) return; eu.set(ex_, ey, ez, 'YXZ'); q4.setFromEuler(eu); one.set(s, s, s); m4.compose(v.set(x, y, z), q4, one); m.m.setMatrixAt(m.n, m4); m.a.setXYZW(m.n, c[0], c[1], c[2], bl); m.b.setXYZW(m.n, 0, 0, o.k === 3 ? 1 : 0, 0); m.n++; };
 export function step(dt) {
-  const J = S.J; for (const k in M) M[k].n = 0; const far = S.riot ? 330 : 300; let g = 0; if (S.st !== 'done' && !S.gar) while (next < P.s + far && g++ < 8) { if (next > P.s + 60) pile(); next += S.riot ? rnd(26, 58) : rnd(240, 560); if (L.length > 170) break; }
+  const J = S.J; for (const k in M) M[k].n = 0; const far = S.riot ? 330 : 300; let g = 0; if (S.st !== 'done' && !S.gar && !S.net) while (next < P.s + far && g++ < 8) { if (next > P.s + 60) pile(); next += S.riot ? rnd(26, 58) : rnd(240, 560); if (L.length > 170) break; }
   const vx = Math.sin(P.th) * P.v, vz = -Math.cos(P.th) * P.v, on = S.st === 'race' && !S.demo;
   for (let i = L.length - 1; i >= 0; i--) {
     const p = L[i], ds = p.s - P.s; if (ds < -22 || p.t > 2.6 || ds > 600) { L.splice(i, 1); continue; }

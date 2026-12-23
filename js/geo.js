@@ -51,14 +51,14 @@
   function setCourse(D, C) {
     D.c = null; if (!C) return; const n = C.x.length, L = C.loop; let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < n; i++) { a = Math.min(a, C.x[i]); c = Math.max(c, C.x[i]); b = Math.min(b, C.z[i]); d = Math.max(d, C.z[i]); }
     a -= CW + 24; b -= CW + 24; const w = Math.ceil((c + CW + 24 - a) / CC), h = Math.ceil((d + CW + 24 - b) / CC), g = new Int16Array(w * h).fill(-1), e = new Float32Array(w * h).fill(1e9), R = Math.ceil((CW + 16) / CC);
-    for (let i = 0; i < n; i++) { const u = Math.floor((C.x[i] - a) / CC), v = Math.floor((C.z[i] - b) / CC); for (let q = Math.max(0, v - R); q <= Math.min(h - 1, v + R); q++) for (let p = Math.max(0, u - R); p <= Math.min(w - 1, u + R); p++) { const f = Math.hypot(a + (p + .5) * CC - C.x[i], b + (q + .5) * CC - C.z[i]), k = q * w + p; if (f < e[k]) { e[k] = f; g[k] = i; } } }
+    for (let i = 0; i < n; i++) { const u = Math.floor((C.x[i] - a) / CC), v = Math.floor((C.z[i] - b) / CC); for (let q = Math.max(0, v - R); q <= Math.min(h - 1, v + R); q++) for (let p = Math.max(0, u - R); p <= Math.min(w - 1, u + R); p++) { const f = Math.hypot(a + (p + .5) * CC - C.x[i], b + (q + .5) * CC - C.z[i]) - (C.r ? C.h[i] : 0), k = q * w + p; if (f < e[k]) { e[k] = f; g[k] = i; } } }
     D.c = { C, a, b, w, h, g, n, L };
   }
   const cr = { i: 0, t: 0, lat: 0, e: 0, y: 0, h: 0, k: 0, al: 0 };
   function corr(D, x, z) { // 가장 가까운 코스 지점: lat 진행 방향 오른쪽(+), e 도로 끝에서 바깥 거리
     const c = D.c; if (!c) return null; const u = Math.floor((x - c.a) / CC), v = Math.floor((z - c.b) / CC); if (u < 0 || v < 0 || u >= c.w || v >= c.h) return null; const i0 = c.g[v * c.w + u]; if (i0 < 0) return null;
-    const C = c.C, n = c.n; let bd = 1e9, bi = 0, bt = 0; for (let q = -3; q < 3; q++) { let i = i0 + q, j = i + 1; if (c.L) { i = (i + n) % n; j = (j + n) % n; } else if (i < 0 || j >= n) continue; const ax = C.x[i], az = C.z[i], dx = C.x[j] - ax, dz = C.z[j] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < bd) { bd = d; bi = i; bt = t; } }
-    const i = bi, j = (i + 1) % n, dx = C.x[j] - C.x[i], dz = C.z[j] - C.z[i], l = Math.hypot(dx, dz) || 1, px = x - C.x[i] - dx * bt, pz = z - C.z[i] - dz * bt, sd = -px * dz + pz * dx > 0 ? 1 : -1;
+    const C = c.C, n = c.n; let bd = 1e9, bi = 0, bt = 0; for (let q = -3; q < 3; q++) { let i = i0 + q, j = i + 1; if (c.L) { i = (i + n) % n; j = (j + n) % n; } else if (i < 0 || j >= n || C.r && (C.r[i] !== C.r[j] || C.r[i] !== C.r[i0])) continue; const ax = C.x[i], az = C.z[i], dx = C.x[j] - ax, dz = C.z[j] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < bd) { bd = d; bi = i; bt = t; } }
+    if (bd > 1e8) return null; const i = bi, j = (i + 1) % n, dx = C.x[j] - C.x[i], dz = C.z[j] - C.z[i], l = Math.hypot(dx, dz) || 1, px = x - C.x[i] - dx * bt, pz = z - C.z[i] - dz * bt, sd = -px * dz + pz * dx > 0 ? 1 : -1;
     cr.i = i; cr.t = bt; cr.lat = sd * bd; cr.al = px * dx / l + pz * dz / l; cr.y = C.y[i] + (C.y[j] - C.y[i]) * bt; cr.h = C.h[i] + (C.h[j] - C.h[i]) * bt; cr.k = C.k[i]; cr.e = bd - cr.h; cr.w = sd > 0 ? C.wr[i] : C.wl[i]; return cr;
   }
   function hAt(D, x, z) {

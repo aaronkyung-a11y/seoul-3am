@@ -42,7 +42,7 @@ export async function setCourse(C) {
   G.setCourse(W.D, C); W.C = C;
   for (const [, n] of W.near) { n.dead = true; if (n.mesh) { W.scene.remove(n.mesh); n.mesh.geometry.dispose(); } } W.near.clear();
   for (const mp of [W.roads, W.trees]) { for (const [, n] of mp) { n.dead = true; if (n.s) { W.tsc.remove(n.s); n.s.geometry.dispose(); } (n.m || []).forEach(m => { W.scene.remove(m); m.geometry.dispose(); }); } mp.clear(); }
-  const c = C ? { x: C.x, y: C.y, z: C.z, h: C.h, k: C.k, wl: C.wl, wr: C.wr, loop: C.loop, two: C.two, jn: C.jn, kill: C.kill } : null;
+  const c = C ? { x: C.x, y: C.y, z: C.z, h: C.h, k: C.k, wl: C.wl, wr: C.wr, loop: C.loop, two: C.two, jn: C.jn, kill: C.kill, r: C.r } : null;
   await Promise.all(wk.map(w => new Promise(ok => { const f = w.onmessage; w.onmessage = e => { if (e.data.t === 'ready') { w.onmessage = f; ok(); } else f(e); }; w.postMessage({ t: 'course', c }); })));
   refineTerrain();
 }
