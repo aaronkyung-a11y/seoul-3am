@@ -39,7 +39,7 @@ const FILES = {
 "icons/icon-192.png": "e00194fdca",
 "icons/icon-512.png": "972a74e097",
 "icons/icon-maskable-512.png": "2a5c76ec69",
-"index.html": "c43d1098b6",
+"index.html": "4f70f21687",
 "js/audio.js": "060e9c2c30",
 "js/carmodel.js": "da5421af89",
 "js/clouds.js": "b87b17802c",
