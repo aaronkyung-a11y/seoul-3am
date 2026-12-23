@@ -6,12 +6,12 @@ import * as AU from './audio.js';
 import { S, P, tr, camS, fx, place, launch, boom } from './game.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mod = (a, n) => ((a % n) + n) % n, ex = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => mod(a + Math.PI, 6.283185307) - Math.PI, rnd = (a, b) => a + Math.random() * (b - a), srnd = a => (Math.random() * 2 - 1) * a;
 export const cops = [], K = { heat: 1, hx: 1, hp: 1, kills: 0, sp: 0, blk: null, nb: 0, quiet: 0, out: 0, hit: 0, last: 0, bust: false, near: 1e9, fl: [0, 0] }; const pool = []; let scene, o1 = {}, o2 = {}, o3 = {};
-const MAX = [0, 2, 2, 3, 4, 4], L4 = 4.35, W2 = 1.92, pop = (t, n, c) => S.hooks.pop && S.hooks.pop(t, n, c), say = (a, b) => S.hooks.say && S.hooks.say(a, b);
+const MAX = [0, 2, 2, 3, 4, 4], XT = [-1, 0, 0, 1], L4 = 4.35, W2 = 1.92, pop = (t, n, c) => S.hooks.pop && S.hooks.pop(t, n, c), say = (a, b) => S.hooks.say && S.hooks.say(a, b);
 export const goalOf = J => J.loop ? J.len + J.start : J.len - 70;
 export function init(sc) { scene = sc; }
 export function reset() { for (const c of pool) { c.on = false; c.m.g.visible = false; } cops.length = 0; for (let i = 0; i < 4; i++) { U.uPL.value[i].set(0, -1e5, 0, 1); U.uPC.value[i].set(0, 0, 0); } Object.assign(K, { heat: 1, hx: 1, hp: 1, kills: 0, sp: 1.6, blk: null, nb: S.J.start + 1500, quiet: 0, out: 0, hit: 0, last: 0, bust: false, near: 1e9, n: 0, tight: 0, fl: [0, 0] }); }
 /* 차체: 0이 되면 잡힌다 */
-export function hurt(a, why) { if (!S.chase || S.st !== 'race') return; K.hp -= a * (P.spec.hpk || 1) * (S.hard ? 1.35 : 1) * (.58 + .11 * K.heat) * Math.min(1, Math.pow(10500 / S.J.len, .6)); K.quiet = 0; K.hit = 1; if (K.hp <= 0) { K.hp = 0; K.bust = true; S.hooks.bust && S.hooks.bust(why); } }
+export function hurt(a, why) { if (!S.chase || S.st !== 'race') return; K.hp -= a * (P.spec.hpk || 1) * S.L.dm * (.58 + .11 * K.heat) * Math.min(1, Math.pow(10500 / S.J.len, .6)); K.quiet = 0; K.hit = 1; if (K.hp <= 0) { K.hp = 0; K.bust = true; S.hooks.bust && S.hooks.bust(why); } }
 /* ---------- 나타나기 ---------- */
 function spawn(kind) {
   const J = S.J; let c = pool.find(q => !q.on); if (!c) { if (pool.length > 5) return; const m = makeCar('cop', [.6, .61, .62], null, '서울' + (pool.length + 1) + '0 ' + (1120 + pool.length * 7), .1); scene.add(m.g); pool.push(c = { m }); }
@@ -33,7 +33,7 @@ export function step(dt) {
   const J = S.J, on = S.st === 'race'; K.hit = Math.max(0, K.hit - dt * 2.5); K.quiet += dt; if (on && K.quiet > 4) K.hp = Math.min(1, K.hp + dt * .012);
   if (on) { // 수배 단계: 갈수록, 부술수록 오른다
     const f = clamp((P.s - J.start) / (goalOf(J) - J.start), 0, 1), h = clamp(1 + f * 3.2 + K.kills * .14 + (S.hard ? .5 : 0), 1, 5); if (Math.floor(h) > K.heat) { K.heat = Math.floor(h); pop('수배 ' + K.heat + '단계'); AU.sfx('clank', .5, .7); } K.hx = h;
-    K.sp -= dt; if (K.sp < 0 && cops.filter(c => !c.fly).length < (K.hx < 1.35 ? 1 : MAX[K.heat])) { spawn(Math.random() < .42 && K.n ? 'wait' : 'back'); K.sp = rnd(1.8, 4) - K.heat * .25; }
+    K.sp -= dt; if (K.sp < 0 && cops.filter(c => !c.fly).length < (K.hx < 1.35 ? 1 : MAX[K.heat] + XT[S.lv])) { spawn(Math.random() < .42 && K.n ? 'wait' : 'back'); K.sp = (rnd(1.8, 4) - K.heat * .25) * [1.4, 1, .75, .55][S.lv]; }
     if (K.heat >= 2 && !K.blk && P.s > K.nb - 900) block();
   }
   if (K.blk) { const B = K.blk; if (!B.done && P.s > B.s + 1) { B.done = 1; if (!B.hit) { P.nosT = Math.min(1, P.nosT + .3); pop('바리케이드 통과'); AU.sfx('whoosh', 1, 1); } } if (P.s > B.s + 110) K.blk = null; }
@@ -59,7 +59,7 @@ function drive(c, dt) {
   if (c.st !== 'wait') for (const t of tr) { if (t.fly) continue; const ds = t.s - c.s, cv = c.v - t.v * t.dir; if (t.pk) { if (ds > -3 && ds < Math.max(60, c.v * 1.6)) { const w = t.bk.gw / 2 - 1.3; tl = clamp(tl, t.bk.gap - w, t.bk.gap + w); } } else if (ds > -4 && ds < Math.max(22, cv * (c.eye < .3 ? .55 : 1.5)) && Math.abs(t.lat - tl) < 2.5) { const a = t.lat - 3, b = t.lat + 3; tl = b > L || Math.abs(a - c.lat) < Math.abs(b - c.lat) && a > -L ? a : b; } }
   for (const e of cops) { if (e === c || e.fly) continue; const ds = e.s - c.s; if (Math.abs(ds) < 5.5 && Math.abs(e.lat - c.lat) < 2.3) { tl = e.lat + (c.lat >= e.lat ? 2.6 : -2.6); if (ds > 0 && Math.abs(e.lat - c.lat) < 1.5) mx = Math.min(mx, 0); } }
   // 속도
-  let vt = 0; if (c.st !== 'wait') { const k = 1.02 + .02 * K.heat + (S.hard ? .04 : 0), rb = 1 + .34 * sst(12, 150, -gap), cap = Math.min(J.v[i] * (.36 + .86 * k) * rb, (85 + K.heat * 1.8) * S.rk * rb); vt = clamp(P.v + clamp((tg - gap) * .9, -13, mx), 0, cap); if (on && gap < -14) vt = Math.max(vt, Math.min(cap, 22)); }
+  let vt = 0; if (c.st !== 'wait') { const k = 1.02 + .02 * K.heat + S.lv * .025, rb = 1 + .34 * sst(12, 150, -gap), cap = Math.min(J.v[i] * (.36 + .86 * k) * rb, (85 + K.heat * 1.8) * S.rk * rb); vt = clamp(P.v + clamp((tg - gap) * .9, -13, mx), 0, cap); if (on && gap < -14) vt = Math.max(vt, Math.min(cap, 22)); }
   const a = clamp((vt - c.v) * 3.2, -19, 14.5 + sst(30, 0, c.v) * 6); c.br = a < -4 ? 1 : 0; c.v = Math.max(0, c.v + a * dt);
   tl = clamp(tl, -L, L); const vl = clamp((tl - c.lat) * (c.slam > 0 ? 6 : 2.1), c.slam > 0 ? -8.5 : -6.5, c.slam > 0 ? 8.5 : 6.5) * sst(1, 14, c.v); c.vl += (vl - c.vl) * ex(c.pw > 0 ? 1.4 : c.slam > 0 ? 9 : 5, dt); c.pw -= dt; c.lat += c.vl * dt;
   if (Math.abs(c.lat) > L) { const q = Math.sign(c.lat), im = c.vl * q; c.lat = q * L; if (im > 4 && c.pw > -.2) { c.hp -= .30 + im * .05; fx.spark(c.x - o1.tz * q, c.y + .5, c.z + o1.tx * q, c, 22, -q); AU.sfx('crash', near(gap) * .8, 1.1, clamp(q, -.7, .7), .1); if (c.hp <= 0) return kill(c, q * -6, true); } c.vl = -im * q * .25; }

@@ -1,6 +1,6 @@
 import asyncio,sys,json
 from playwright.async_api import async_playwright
-JS="""async([ci,human,car,hard])=>{const o=T3,G=o.GM,S=o.S,P=o.P,CP=o.CP,K=CP.K;await o.open(ci);S.demo=false;S.mute=true;S.assist=1;S.hard=hard;const J=S.J;let ends=null;const e0=S.hooks.end,ep=S.hooks.pop,es=S.hooks.say;const ev={};S.hooks.pop=t=>{const k=t.replace(/[0-9.]+/g,'#');ev[k]=(ev[k]||0)+1};S.hooks.say=t=>{ev[t]=(ev[t]||0)+1};S.hooks.end=f=>{ends=f};const why={};S.hooks.crash=()=>{};
+JS="""async([ci,human,car,hard])=>{const o=T3,G=o.GM,S=o.S,P=o.P,CP=o.CP,K=CP.K;await o.open(ci);S.demo=false;S.mute=true;S.assist=1;S.lv=hard;const J=S.J;let ends=null;const e0=S.hooks.end,ep=S.hooks.pop,es=S.hooks.say;const ev={};S.hooks.pop=t=>{const k=t.replace(/[0-9.]+/g,'#');ev[k]=(ev[k]||0)+1};S.hooks.say=t=>{ev[t]=(ev[t]||0)+1};S.hooks.end=f=>{ends=f};const why={};S.hooks.crash=()=>{};
  const h0=K.hp;G.start({car,race:false,chase:true,auto:!human});S.cd=.02;let t=0,n=0,vs=0,minhp=1,lag=[],lp=1,near=0,mx=0;const R=()=>Math.random();
  while(!ends&&t<420){const dt=1/60;t+=dt;
   if(human){const la=P.v*.55+10,a=o.CO.at(J,P.s+la);let want=J.two?a.h*.5:0;const B=K.blk;if(B&&B.s>P.s-2&&B.s-P.s<P.v*3.2)want=B.gap+(human>1?0:(R()-.5)*3);else for(const c of P.nos?[]:G.tr){if(c.fly||c.pk)continue;const ds=c.s-P.s;if(ds>0&&ds<P.v*1.1&&Math.abs(c.lat-want)<2.6){want=c.lat+(c.lat>a.h*.45?-3.4:3.4);break;}}
@@ -15,7 +15,7 @@ async def main():
         await pg.goto('http://127.0.0.1:8123/index.html?test=1&hold=1&nofar=1');await pg.wait_for_function('window.ready>=1',timeout=120000)
         cs=[int(c) for c in sys.argv[1]] if len(sys.argv)>1 else range(7)
         for ci in cs:
-            for hu,hd in ((0,0),(1,0),(2,0),(2,0),(2,1)):
-                print(['A','H-','H+'][hu],'hard' if hd else 'norm',json.dumps(await pg.evaluate(JS,[ci,hu,'geum',hd]),ensure_ascii=False),flush=True)
+            for hu,hd in ((1,0),(1,1),(2,1),(2,1),(2,2),(2,2),(2,3),(2,3)):
+                print(['A','H-','H+'][hu],['쉬움','보통','어려움','지옥'][hd],json.dumps(await pg.evaluate(JS,[ci,hu,'geum',hd]),ensure_ascii=False),flush=True)
         print(errs[:4]);await b.close()
 asyncio.run(main())
