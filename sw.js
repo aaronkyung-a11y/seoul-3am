@@ -26,21 +26,21 @@ const FILES = {
 "data/v_finish.mp3": "e37e7677f5",
 "data/v_record.mp3": "664fb51a64",
 "data/v_win.mp3": "e1fd9b1737",
-"fonts/bhs400k.woff2": "11c1acb8b4",
+"fonts/bhs400k.woff2": "b158320cc6",
 "fonts/bhs400l.woff2": "d3cdfd82ea",
-"fonts/plex400k.woff2": "09383d5d3d",
+"fonts/plex400k.woff2": "7ad91741f2",
 "fonts/plex400l.woff2": "b0d0e15939",
-"fonts/plex600k.woff2": "941328df13",
+"fonts/plex600k.woff2": "85a5f234aa",
 "fonts/plex600l.woff2": "c4b1a6a7f8",
-"fonts/plex700k.woff2": "44b03dc7fd",
+"fonts/plex700k.woff2": "46d373353e",
 "fonts/plex700l.woff2": "ba4f56dd08",
 "icons/apple-touch-icon.png": "c8ae2761d3",
 "icons/favicon-48.png": "cedf1cf122",
 "icons/icon-192.png": "e00194fdca",
 "icons/icon-512.png": "972a74e097",
 "icons/icon-maskable-512.png": "2a5c76ec69",
-"index.html": "1a27abc0e0",
-"js/audio.js": "dbecb3f090",
+"index.html": "5bce1832a8",
+"js/audio.js": "e63c31cc76",
 "js/carmodel.js": "d0714e25aa",
 "js/clouds.js": "b87b17802c",
 "js/cops.js": "28ff559ca1",
@@ -48,11 +48,11 @@ const FILES = {
 "js/data.js": "551099d62f",
 "js/earcut.min.js": "92faec8913",
 "js/env.js": "b5dbcebebd",
-"js/game.js": "38442a9634",
+"js/game.js": "1c8d9dfd17",
 "js/geo.js": "02fc1c3f37",
 "js/glsl.js": "53a6f98eff",
 "js/landmarks.js": "626d64cf6e",
-"js/main.js": "2190555e30",
+"js/main.js": "52f08a74ae",
 "js/post.js": "cf639c6186",
 "js/river.js": "e9cb51eed4",
 "js/solid.js": "8aff806643",
@@ -64,7 +64,7 @@ const FILES = {
 "manifest.webmanifest": "643de71bc1",
 "pwa.js": "615383f57a"
 };
-const CACHE = 's3am-files', VER = '0.2.1', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
+const CACHE = 's3am-files', VER = '0.2.2', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), todo = []; for (const p in FILES) if (!(await c.match(key(p)))) todo.push(p);
   const one = async () => { for (let p; (p = todo.shift());) { const r = await fetch(ROOT + p, { cache: 'no-cache' }); if (!r.ok) throw new Error(p + ' ' + r.status); await c.put(key(p), r); } };
