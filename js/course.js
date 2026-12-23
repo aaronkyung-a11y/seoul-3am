@@ -17,6 +17,7 @@ export function prep(J) {
   for (const [c, w] of J.jn) for (let q = -30; q <= 30; q++) { const i = L ? mod(c + q, n) : c + q; if (i < 0 || i >= n) continue; J.jd[i] = Math.min(J.jd[i], Math.abs(q) * J.ds - w); }
   return J;
 }
+export const RUN = 420; // 도착선 뒤에 남겨 두는 길: 여기서 속도를 줄여 멈춘다
 const O = () => ({ x: 0, y: 0, z: 0, tx: 0, tz: 1, h: 8, k: 0, g: 0, kap: 0, jd: 99, wl: 3, wr: 3, i: 0 });
 export function at(J, s, o = O()) { // 진행 거리 s의 도로 상태
   const n = J.n; if (J.loop) s = mod(s, J.len); else s = clamp(s, 0, J.len - .01); let f = s / J.ds, i = Math.min(n - (J.loop ? 1 : 2), f | 0); f = clamp(f - i, 0, 1); const j = (i + 1) % n;
@@ -159,7 +160,7 @@ class Rib { // s를 따라 늘어나는 띠 묶음
   geo() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('aN', new T.BufferAttribute(new Float32Array(this.n), 3)); g.setAttribute('aR', new T.BufferAttribute(new Float32Array(this.r), 4)); if (this.z.length) g.setAttribute('aZ', new T.BufferAttribute(new Float32Array(this.z), 4)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 export function build(scene, J, D) { // D: 표지·이름 등
-  dispose(scene); const grp = new T.Group(); C.grp = grp; C.on = J; C.chunks = []; C.blink = []; scene.add(grp); const n = J.n, M = W.mats, CH = 48, o = O(); M.crd.uniforms.uTwo.value = J.two ? 1 : 0; M.crd.uniforms.uEnd.value = J.loop ? 1e9 : J.len - 70; M.crd.uniforms.uLc.value.set(...(D.lamp || [1, .72, .42]));
+  dispose(scene); const grp = new T.Group(); C.grp = grp; C.on = J; C.chunks = []; C.blink = []; scene.add(grp); const n = J.n, M = W.mats, CH = 48, o = O(); M.crd.uniforms.uTwo.value = J.two ? 1 : 0; M.crd.uniforms.uEnd.value = J.loop ? 1e9 : J.len - RUN; M.crd.uniforms.uLc.value.set(...(D.lamp || [1, .72, .42]));
   const solid = W.mats.solid, end = J.loop ? n : n - 1; const add = (m, s0, s1, far = 1500) => { m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m); C.chunks.push([m, s0, s1, far]); return m; };
   for (let c = 0; c < end; c += CH) {
     const e = Math.min(end, c + CH), i0 = c % n, ox = J.x[i0], oz = J.z[i0], R = new Rib(), F = new Rib(); let pa = -1, pr = null, fa = null;
@@ -233,6 +234,6 @@ function furniture(J, D, add, solid) {
     if (inn && D.tunnel) { const t = signTex(1024, 160, (g, a, b) => { g.clearRect(0, 0, a, b); g.fillStyle = '#12304f'; g.fillRect(0, 0, a, b); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `400 104px ${FONT}`; g.fillText(D.tunnel, a / 2, b / 2 + 6); }); m = new T.Mesh(new T.PlaneGeometry(11.5, 1.8), signMat(t, 1.5)); m.userData.own = 1; m.position.set(o.x, o.y + 9.4, o.z); m.rotation.y = Math.atan2(-o.tx, -o.tz); m.translateZ(.5); add(m, s - 10, s + 10, 1500); } }
   // 출발·도착 관문
   const gate = (s, tx, col, c2) => { at(J, s, o); const B = new Build(); B.ox = o.x; B.oz = o.z; place(B, s, 0); const w = o.h + 1.3; B.hex(0x1a1b1e).mat(.4, .3); for (const sd of [1, -1]) { for (const [a, b] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) B.tube([sd * w + a, 0, b], [sd * w + a, 9.4, b], .06, 4); for (let y = 0; y < 9; y += 1) B.tube([sd * w - .4, y, .4], [sd * w + .4, y + 1, .4], .04, 3); B.hex(col).mat(.3, 0, 1).box(sd * w, .3, .46, .16, 8.6, .06); B.hex(0x1a1b1e).mat(.4, .3); } B.box(0, 7.2, 0, 2 * w + 1, 2.4, .7); B.pop(); let m = new T.Mesh(B.geo(), solid); m.position.set(B.ox, 0, B.oz); add(m, s - 5, s + 5, 1500); const t = signTex(2048, 224, (g, a, b) => { g.fillStyle = c2; g.fillRect(0, 0, a, b); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `400 170px ${FONT}`; for (const k of [.17, .5, .83]) g.fillText(tx, a * k, b / 2 + 10); }); m = new T.Mesh(new T.PlaneGeometry(2 * w + .8, 2.2), signMat(t, 2.4)); m.userData.own = 1; at(J, s, o); m.position.set(o.x, o.y + 8.4, o.z); m.rotation.y = Math.atan2(-o.tx, -o.tz); m.translateZ(.4); add(m, s - 5, s + 5, 1500); };
-  gate(J.start, '출발', 0x35d0ff, '#0b2a6b'); if (!J.loop) gate(J.len - 70, '도착', 0xff3a2a, '#c81e1e');
+  gate(J.start, '출발', 0x35d0ff, '#0b2a6b'); if (!J.loop) gate(J.len - RUN, '도착', 0xff3a2a, '#c81e1e');
 }
 export function tick(t) { for (const [m, p] of C.blink) m.scale.setScalar(1), m.visible = m.visible && Math.sin(t * 5.6 + p * 0) > 0; }

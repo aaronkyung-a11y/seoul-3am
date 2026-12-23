@@ -1,6 +1,6 @@
 /* 부서지는 것들: 라바콘, 드럼통, 상자 더미, 물통 방호벽 + 차에서 튀는 조각과 유리 */
 import * as T from './three.min.js';
-import { at } from './course.js';
+import { at, RUN } from './course.js';
 import { U } from './env.js';
 import { propGeo } from './carmodel.js';
 import * as AU from './audio.js';
@@ -13,7 +13,7 @@ export function reset(keep) { L.length = C.length = 0; next = P.s + (S.riot ? 12
 const add = (k, s, lat, y = 0, th = 0) => { if (L.length < 190) L.push({ k, s, lat, y, th, x: undefined, f: null, t: 0 }); };
 /* 무더기 놓기 */
 function pile() {
-  const J = S.J; if (!J.loop && next > J.len - 80) return; at(J, next, o); const h = o.h; if (o.jd < 3) { next += 14; return; } let lat, w;
+  const J = S.J; if (!J.loop && next > J.len - RUN - 50) return; at(J, next, o); const h = o.h; if (o.jd < 3) { next += 14; return; } let lat, w;
   if (S.riot) { lat = J.two ? rnd(-h * .55, h - 2.2) : srnd(h - 2.4); w = Math.random(); } else { side = Math.random() < .7 || !J.two ? 1 : -1; if (!J.two) side = Math.random() < .5 ? 1 : -1; lat = side * (h - 1.35); w = Math.random() * .62; }
   if (w < .22) for (let i = 0; i < 6; i++) add('cone', next + i * 2.4, S.riot ? lat + (i - 2.5) * .55 : lat, 0, rnd(0, 6)); // 비스듬한 라바콘 줄
   else if (w < .40) { const n = S.riot ? 4 : 2; for (let r = 0; r < n; r++) for (let i = 0; i <= r; i++) add('drum', next + r * .78, lat + (i - r / 2) * .84, 0, rnd(0, 6)); } // 볼링 핀처럼

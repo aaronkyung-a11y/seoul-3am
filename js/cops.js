@@ -1,13 +1,13 @@
 /* 경찰 추격: 순찰차의 움직임, 몸싸움, 바리케이드, 수배 단계. 길을 막아 답답하게 하지 않고 옆에서 붙어 위협한다 */
 import { U } from './env.js';
-import { at } from './course.js';
+import { at, RUN } from './course.js';
 import { makeCar } from './carmodel.js';
 import * as AU from './audio.js';
 import { S, P, tr, camS, fx, place, launch, boom } from './game.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mod = (a, n) => ((a % n) + n) % n, ex = (k, dt) => 1 - Math.exp(-k * dt), wrap = a => mod(a + Math.PI, 6.283185307) - Math.PI, rnd = (a, b) => a + Math.random() * (b - a), srnd = a => (Math.random() * 2 - 1) * a;
 export const cops = [], K = { heat: 1, hx: 1, hp: 1, kills: 0, sp: 0, blk: null, nb: 0, quiet: 0, out: 0, hit: 0, last: 0, bust: false, near: 1e9, fl: [0, 0] }; const pool = []; let scene, o1 = {}, o2 = {}, o3 = {};
 const MAX = [0, 2, 2, 3, 4, 4], XT = [-1, 0, 0, 1], L4 = 4.35, W2 = 1.92, pop = (t, n, c) => S.hooks.pop && S.hooks.pop(t, n, c), say = (a, b) => S.hooks.say && S.hooks.say(a, b);
-export const goalOf = J => J.loop ? J.len + J.start : J.len - 70;
+export const goalOf = J => J.loop ? J.len + J.start : J.len - RUN;
 export function init(sc) { scene = sc; }
 export function reset() { for (const c of pool) { c.on = false; c.m.g.visible = false; } cops.length = 0; for (let i = 0; i < 4; i++) { U.uPL.value[i].set(0, -1e5, 0, 1); U.uPC.value[i].set(0, 0, 0); } Object.assign(K, { heat: 1, hx: 1, hp: 1, kills: 0, sp: 1.6, blk: null, nb: S.J.start + 1500, quiet: 0, out: 0, hit: 0, last: 0, bust: false, near: 1e9, n: 0, tight: 0, fl: [0, 0] }); }
 /* 차체: 0이 되면 잡힌다 */
@@ -15,7 +15,7 @@ export function hurt(a, why) { if (!S.chase || S.st !== 'race') return; K.hp -= 
 /* ---------- 나타나기 ---------- */
 function spawn(kind) {
   const J = S.J; let c = pool.find(q => !q.on); if (!c) { if (pool.length > 5) return; const m = makeCar('cop', [.6, .61, .62], null, '서울' + (pool.length + 1) + '0 ' + (1120 + pool.length * 7), .1); scene.add(m.g); pool.push(c = { m }); }
-  let s, v, lat, st; if (kind === 'wait') { s = P.s + rnd(430, 540); at(J, s, o1); if (o1.k === 3 || o1.jd < 6 || !J.loop && s > J.len - 400 || K.blk && Math.abs(K.blk.s - s) < 160) return; lat = o1.h - 1.35; v = 0; st = 'wait'; } else { s = P.s - rnd(70, 105); if (!J.loop && s < 8) return; at(J, s, o1); lat = J.two ? o1.h * .5 : 0; v = P.v + 12; st = 'chase'; }
+  let s, v, lat, st; if (kind === 'wait') { s = P.s + rnd(430, 540); at(J, s, o1); if (o1.k === 3 || o1.jd < 6 || !J.loop && s > J.len - RUN - 200 || K.blk && Math.abs(K.blk.s - s) < 160) return; lat = o1.h - 1.35; v = 0; st = 'wait'; } else { s = P.s - rnd(70, 105); if (!J.loop && s < 8) return; at(J, s, o1); lat = J.two ? o1.h * .5 : 0; v = P.v + 12; st = 'chase'; }
   Object.assign(c, { on: true, s, v, lat, vl: 0, st, hp: .85 + .13 * K.heat + (S.hard ? .2 : 0), fly: null, ph: rnd(0, 9), role: 'ram', rt: rnd(3, 5), sd: Math.random() < .5 ? 1 : -1, slam: 0, wd: 0, cool: rnd(.8, 1.6), ht: 0, sl: 0, th: 0, br: 0, far: 0, off: srnd(1), eye: Math.random(), pw: 0, x: 0, y: 0, z: 0 }); c.m.g.visible = true; cops.push(c); if (!K.n++) { say('순찰차가 붙었다', '차체가 다 깎이면 잡힌다'); } else pop('순찰차 합류'); return c;
 }
 /* 바리케이드: 순찰차를 가로로 세우고 한 곳만 비워 둔다 */
