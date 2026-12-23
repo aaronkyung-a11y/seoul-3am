@@ -2,6 +2,7 @@
 import * as T from './three.min.js';
 import { makeMat } from './world.js';
 import { Build } from './solid.js';
+import { PAINTS, NEON } from './data.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sst = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // 단조 3차 보간
 function curve(P) { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); m[0] = d[0]; m[n - 1] = d[n - 2]; for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]); return x => { if (x <= P[0][0]) return P[0][1]; if (x >= P[n - 1][0]) return P[n - 1][1]; let i = 0; while (x > P[i + 1][0]) i++; const h = P[i + 1][0] - P[i][0], t = (x - P[i][0]) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * P[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (-2 * t3 + 3 * t2) * P[i + 1][1] + (t3 - t2) * h * m[i + 1]; }; }
@@ -51,8 +52,8 @@ class Geo { constructor() { this.p = []; this.n = []; this.k = []; this.i = []; 
   strip(L, R, k, e = 0) { for (let i = 1; i < L.length; i++) this.quad(L[i - 1], R[i - 1], R[i], L[i], k, [e, 0, 0]); }
   lathe(cx, cy, cz, pr, seg, k, sx = 1) { const rows = pr.map(([r, x, kk], a) => { const b = pr[Math.max(0, a - 1)], c = pr[Math.min(pr.length - 1, a + 1)], dr = c[0] - b[0], dx = c[1] - b[1], l = Math.hypot(dr, dx) || 1, o = []; for (let s = 0; s <= seg; s++) { const t = s / seg * 6.28318, C = Math.cos(t), S = Math.sin(t); o.push(this.v([cx + x * sx, cy + r * S, cz + r * C], [dr / l * -sx, dx / l * S, dx / l * C], kk ?? k, t, r, 0)); } return o; }); for (let a = 0; a < rows.length - 1; a++) for (let s = 0; s < seg; s++) { const p = rows[a][s], q = rows[a][s + 1], r = rows[a + 1][s + 1], t = rows[a + 1][s]; sx > 0 ? this.i.push(p, r, q, p, t, r) : this.i.push(p, q, r, p, r, t); } }
 }
-export function hero(id) {
-  const S = SPEC[id], F = surface(S), G = new Geo(), NZ = 74, NU = 34, U = []; for (let i = 0; i <= NU; i++) U.push(10 * i / NU);
+export function hero(id, wing) {
+  const WN = wing ?? SPEC[id].wing, S = SPEC[id], F = surface(S), G = new Geo(), NZ = 74, NU = 34, U = []; for (let i = 0; i <= NU; i++) U.push(10 * i / NU);
   const Z = []; for (let i = 0; i <= NZ; i++) { const t = i / NZ; Z.push(S.z0 + (S.z1 - S.z0) * (t + .035 * Math.sin(t * 6.28318) * -1)); } for (const c of [S.zf, S.zr]) for (const d of [-1, 1]) { const r = S.R + .042; let b = 0, m = 9; Z.forEach((z, i) => { const e = Math.abs(z - (c + d * r)); if (e < m) { m = e; b = i; } }); Z[b] = c + d * r * .999; } Z.sort((a, b) => a - b);
   for (const sd of [1, -1]) { const id = []; for (const z of Z) for (const u of U) { const p = F.at(z, u), e = .012, a = F.at(Math.min(S.z1, z + e), u), b = F.at(Math.max(S.z0, z - e), u), c = F.at(z, Math.min(10, u + .12)), d = F.at(z, Math.max(0, u - .12)), A = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], B = [c[0] - d[0], c[1] - d[1], c[2] - d[2]]; let n = [B[1] * A[2] - B[2] * A[1], B[2] * A[0] - B[0] * A[2], B[0] * A[1] - B[1] * A[0]]; if (u < .01) n[0] = 0; let l = Math.hypot(...n) || 1; if (n[0] * p[0] + n[1] * .3 < 0 && u > .5 || u <= .5 && n[1] < 0) l = -l; n = n.map(q => q / l); id.push(G.v([p[0] * sd, p[1], z], [n[0] * sd, n[1], n[2]], 0, u, z, 1)); }
     const w = NU + 1; for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < NU; i++) { const a = id[j * w + i], b = id[j * w + i + 1], c = id[(j + 1) * w + i + 1], d = id[(j + 1) * w + i]; sd > 0 ? G.i.push(a, c, b, a, d, c) : G.i.push(a, b, c, a, c, d); } }
@@ -82,10 +83,10 @@ export function hero(id) {
     rw(S.sill + .06, (yf - S.sill) * .42, -w * .62, w * .62, 1, 0, 14, .004); for (const s of [1, -1]) { rw(yf - .085, .018, s * w * .42, s * w * .98, 4, 1, 8, .016, .03); rw(yf - .13, .034, s * w * .56, s * w * .93, 4, .8, 6, .014, .03); rw(S.sill + .05, .12, s * w * .70, s * w * .97, 1, 0, 5, .004); } G.box(0, S.sill - .02, zf + .07, 1.5, .03, .34, 1, .98, .96); }
   // 거울, 날개, 옆 치마
   for (const s of [1, -1]) { const zm = S.gl[0] + .20, p = F.at(zm, 5.2); G.box(s * (p[0] + .10), p[1] + .055, zm + .02, .15, .085, .10, 0, .85, .8, [30, 0, 0]); G.box(s * (p[0] + .02), p[1] + .045, zm + .02, .12, .02, .05, 1); G.box(s * (F.wd(.0) * .94), S.sill - .025, .02, .10, .05, S.zr - S.zf - 2 * S.R - .16, 1); }
-  if (S.wing === 'duck') { const L = [], R = [], Q = []; for (let i = 0; i <= 14; i++) { const x = (i / 7 - 1) * F.wd(zb) * .90, k = 1 - .35 * Math.pow(Math.abs(i / 7 - 1), 3); L.push([x, yt - .004, zb - .20]); R.push([x, yt + .058 * k, zb + .055]); Q.push([x, yt - .02, zb + .045]); } G.strip(L, R, 1); G.strip(R, Q, 1); G.strip(R, L, 1); }
-  if (S.wing === 'lip') { const L = [], R = [], Q = []; for (let i = 0; i <= 14; i++) { const x = (i / 7 - 1) * F.wd(zb) * .86; L.push([x, yt - .004, zb - .14]); R.push([x, yt + .032, zb + .03]); Q.push([x, yt - .02, zb + .03]); } G.strip(L, R, 0, 30); G.strip(R, Q, 0, 30); }
-  if (S.wing === 'roof') { const z = S.gl[3] - .30, y = F.top(z), L = [], R = [], Q = []; for (let i = 0; i <= 10; i++) { const x = (i / 5 - 1) * .60; L.push([x, y - .03 * x * x, z]); R.push([x, y + .01 - .03 * x * x, z + .32]); Q.push([x, y - .03 - .03 * x * x, z + .29]); } G.strip(L, R, 1); G.strip(R, Q, 1); }
-  if (S.wing === 'gt') { const y = yt + .30, z = zb - .10, W2 = .98, sec = [[-.19, -.012], [-.12, .020], [.02, .030], [.15, .058], [.17, .050], [0, .002], [-.12, -.012], [-.19, -.012]]; for (let i = 1; i < sec.length; i++) { const a = sec[i - 1], b = sec[i]; G.quad([-W2, y + a[1], z + a[0]], [W2, y + a[1], z + a[0]], [W2, y + b[1], z + b[0]], [-W2, y + b[1], z + b[0]], i < 4 ? 0 : 1, [2, 0, 0]); } for (const s of [1, -1]) { G.box(s * W2, y - .10, z, .022, .20, .42, 0, 1, .9, [2, 0, 0]); G.box(s * .44, yt - .03, z - .02, .028, .335, .12, 1, 1, .8); } G.box(0, S.sill - .035, S.z0 - .04, 1.86, .022, .34, 1); for (const s of [1, -1]) G.box(s * .93, S.sill - .03, S.z0 + .05, .02, .12, .30, 1); G.box(0, F.top(.42) - .01, .55, .05, .10, .75, 1, .5, .5); }
+  if (WN === 'duck') { const L = [], R = [], Q = []; for (let i = 0; i <= 14; i++) { const x = (i / 7 - 1) * F.wd(zb) * .90, k = 1 - .35 * Math.pow(Math.abs(i / 7 - 1), 3); L.push([x, yt - .004, zb - .20]); R.push([x, yt + .058 * k, zb + .055]); Q.push([x, yt - .02, zb + .045]); } G.strip(L, R, 1); G.strip(R, Q, 1); G.strip(R, L, 1); }
+  if (WN === 'lip') { const L = [], R = [], Q = []; for (let i = 0; i <= 14; i++) { const x = (i / 7 - 1) * F.wd(zb) * .86; L.push([x, yt - .004, zb - .14]); R.push([x, yt + .032, zb + .03]); Q.push([x, yt - .02, zb + .03]); } G.strip(L, R, 0, 30); G.strip(R, Q, 0, 30); }
+  if (WN === 'roof') { const z = S.gl[3] - .30, y = F.top(z), L = [], R = [], Q = []; for (let i = 0; i <= 10; i++) { const x = (i / 5 - 1) * .60; L.push([x, y - .03 * x * x, z]); R.push([x, y + .01 - .03 * x * x, z + .32]); Q.push([x, y - .03 - .03 * x * x, z + .29]); } G.strip(L, R, 1); G.strip(R, Q, 1); }
+  if (WN === 'gt') { const y = yt + .30, z = zb - .10, W2 = .98, sec = [[-.19, -.012], [-.12, .020], [.02, .030], [.15, .058], [.17, .050], [0, .002], [-.12, -.012], [-.19, -.012]]; for (let i = 1; i < sec.length; i++) { const a = sec[i - 1], b = sec[i]; G.quad([-W2, y + a[1], z + a[0]], [W2, y + a[1], z + a[0]], [W2, y + b[1], z + b[0]], [-W2, y + b[1], z + b[0]], i < 4 ? 0 : 1, [2, 0, 0]); } for (const s of [1, -1]) { G.box(s * W2, y - .10, z, .022, .20, .42, 0, 1, .9, [2, 0, 0]); G.box(s * .44, yt - .03, z - .02, .028, .335, .12, 1, 1, .8); } G.box(0, S.sill - .035, S.z0 - .04, 1.86, .022, .34, 1); for (const s of [1, -1]) G.box(s * .93, S.sill - .03, S.z0 + .05, .02, .12, .30, 1); G.box(0, F.top(.42) - .01, .55, .05, .10, .75, 1, .5, .5); }
   if (S.rig) { // 앞 범퍼 봉, 지붕 짐대와 등, 흙받기, 뒤 예비 바퀴
     const zf = S.z0; G.box(0, .47, zf - .16, 1.72, .17, .16, 1, .96, .8); for (const s of [1, -1]) { G.box(s * .46, .60, zf - .20, .07, .46, .08, 1); G.box(s * .30, .30, zf - .10, .12, .10, .12, 9); } G.box(0, 1.02, zf - .20, 1.0, .07, .08, 1); G.box(0, .80, zf - .20, .98, .06, .07, 1); const ry = F.top(.5); for (const s of [1, -1]) G.box(s * .66, ry + .02, .72, .04, .045, 1.9, 1); for (const z of [-.12, .5, 1.1, 1.6]) G.box(0, ry + .04, z, 1.34, .03, .05, 1); G.box(0, ry + .03, -.36, 1.16, .10, .09, 1); for (let i = -2; i <= 2; i++) G.box(i * .225, ry + .042, -.412, .17, .072, .014, 4, 1, 1, [.55, 0, 0]);
     for (const c of [S.zf, S.zr]) for (const s of [1, -1]) { const L = [], R = [], r = S.R + .045, w = F.wd(c); for (let i = 0; i <= 16; i++) { const t = Math.PI * i / 16, y = S.R + .005 + Math.sin(t) * r, z = c + Math.cos(t) * r; L.push([s * (w * .97), y, z]); R.push([s * (w + .075), y + .012 * Math.sin(t), z]); } s > 0 ? G.strip(L, R, 1) : G.strip(R, L, 1); const L2 = [], R2 = []; for (let i = 0; i <= 16; i++) { const t = Math.PI * i / 16, a = S.R + .005 + Math.sin(t) * r, b = S.R + .005 + Math.sin(t) * (r + .075), z = c + Math.cos(t) * r, z2 = c + Math.cos(t) * (r + .075); L2.push([s * (w + .075), a, z]); R2.push([s * (w + .02), b, z2]); } s > 0 ? G.strip(L2, R2, 1) : G.strip(R2, L2, 1); }
@@ -100,11 +101,23 @@ export function hero(id) {
   return { S, F, body: G.geo(), wR: WG(1), wL: WG(-1), track: F.wd(S.zr) - S.tw / 2 - .015, trackF: F.wd(S.zf) - S.tw / 2 - .02, tail: [[wT * .80, yl, zb + .08], [-wT * .80, yl, zb + .08]], head: [[.72, F.top(S.z0) - .09, S.z0 - .06], [-.72, F.top(S.z0) - .09, S.z0 - .06]], ex: [[.5, S.sill + .125, zb + .1], [-.5, S.sill + .125, zb + .1]] };
 }
 /* 번호판 */
-export function plateTex(t) { const c = document.createElement('canvas'); c.width = 512; c.height = 224; const g = c.getContext('2d'); g.fillStyle = '#e9ecec'; g.fillRect(0, 0, 512, 112); g.strokeStyle = '#1b1d1f'; g.lineWidth = 5; g.strokeRect(5, 5, 502, 102); g.fillStyle = '#17191b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; g.fillText(t, 256, 62); g.fillStyle = '#fff'; g.font = '400 100px "Black Han Sans","IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif'; g.fillText('경찰', 256, 172); const x = new T.CanvasTexture(c); x.generateMipmaps = true; x.minFilter = T.LinearMipmapLinearFilter; x.anisotropy = 4; x.colorSpace = T.NoColorSpace; return x; }
+export function plateTex(t) { const c = document.createElement('canvas'); c.width = 512; c.height = 224; const g = c.getContext('2d'); g.fillStyle = '#e9ecec'; g.fillRect(0, 0, 512, 112); g.strokeStyle = '#1b1d1f'; g.lineWidth = 5; g.strokeRect(5, 5, 502, 102); g.fillStyle = '#17191b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif'; g.fillText(t, 256, 62, 476); g.fillStyle = '#fff'; g.font = '400 100px "Black Han Sans","IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif'; g.fillText('경찰', 256, 172); const x = new T.CanvasTexture(c); x.generateMipmaps = true; x.minFilter = T.LinearMipmapLinearFilter; x.anisotropy = 4; x.colorSpace = T.NoColorSpace; return x; }
 const FS = /* glsl */`
-in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vK;in float vD;uniform vec4 uDa,uDb;uniform vec2 uGd,uBo;uniform float uOp;
+in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vK;in float vD;uniform vec4 uDa,uDb,uCz;uniform vec2 uGd,uBo;uniform float uOp; // uCz: 무늬, 마감, 휠 모양, 휠 색
 uniform vec3 uPaint,uPaint2,uFw;uniform vec4 uRd,uRc;uniform float uBr,uSpin,uBlur,uLit,uKind,uNos;uniform sampler2D uPlate;uniform vec4 uCarP;uniform vec3 uCarD;uniform vec4 uGls,uGs; // uRd: s,lat,h,터널
 float bx(float f,float a,float b,float w){return clamp((f-a)/w+.5,0.,1.)*clamp((b-f)/w+.5,0.,1.);}
+float sm(float a,float w){return smoothstep(-w,w,a);}
+/* 무늬가 덮는 정도. p 차 기준 자리, u 단면 번호(0 지붕 가운데 ~ 10 옆 아래, 30 앞뒤 마감면) */
+float wrap(vec3 p,float u){
+  float w=uCz.x,ax=abs(p.x),fx=max(fwidth(p.x),.002),fy=max(fwidth(p.y),.002),fz=max(fwidth(p.z),.002),sd=step(4.4,u)*step(u,20.);
+  if(w<1.5)return bx(ax,.085,.235,fx)*(1.-sd);
+  if(w<2.5){float y=p.y-.055*p.z;return max(bx(y,.545,.625,fy),bx(y,.505,.522,fy))*sd+bx(p.y,.545+.055*p.z,.625+.055*p.z,fy)*step(20.,u);}
+  if(w<3.5){float s=sin(p.z*10.5+vn(vec2(p.z*2.6+7.,ax*3.+p.y*4.))*5.5+(ax+p.y)*2.2),k=.42+.42*smoothstep(1.05,.35,p.y)+.18*vn(p.zy*3.);return sm(s-k,max(fwidth(s),.03));}
+  if(w<4.5){float t=p.z*1.25,z=abs(fract(t)-.5)*4.-1.,c=.66+.035*p.z+.085*z,h=.028+.030*(p.z+2.4)/4.8;return max(sm(h-abs(p.y-c),fy),sm(h*.35-abs(p.y-c+h*2.1),fy))*step(4.0,u);}
+  if(w<5.5){vec2 q=(u<4.4?vec2(p.x,p.z):u>20.?vec2(p.x,p.y+p.z):vec2(p.y+.37,p.z))*8.5,c=floor(q);return step(h21(c+vec2(13.,57.)),smoothstep(-1.5,2.2,p.z)*1.05);}
+  if(w<6.5)return smoothstep(-1.7,1.7,p.z+.25*(p.y-.6));
+  float a=vn(p.zy*vec2(1.9,3.1)+p.x*1.3+3.)*.65+vn(p.zx*3.7+p.y*4.+9.)*.35;return sm(a-.52,max(fwidth(a),.004));
+}
 // 가로등·터널등이 차체를 훑고 지나가는 반사
 vec3 lampRef(vec3 r,vec3 p){
   float rt=dot(r,uFw),rn=dot(r,vec3(-uFw.z,0.,uFw.x)),pt=dot(p-uRc.xyz,uFw),pn=dot(p-uRc.xyz,vec3(-uFw.z,0.,uFw.x));vec3 c=vec3(0);
@@ -117,7 +130,9 @@ vec3 copPaint(float t){return t<.31?vec3(.006,.035,.20):t<.42?vec3(.72,.50,.02):
 void main(){
   vec3 V=normalize(uCam-vP),N=normalize(vN);if(!gl_FrontFacing)N=-N;if(vD>.015){vec3 fn=normalize(cross(dFdx(vP),dFdy(vP)));if(dot(fn,N)<0.)fn=-fn;N=normalize(mix(N,fn,min(.88,vD*1.8)));}float k=floor(vK.x+.5);vec3 alb=vec3(.02),em=vec3(0);float rough=.5,metal=0.,coat=0.;
   if(k<.5){
-    alb=uPaint;rough=.42;metal=.35;coat=1.;float u=vK.y,z=vL.z,fu=max(fwidth(u),.004),fz=max(fwidth(z),.002);
+    alb=uPaint;rough=.42;metal=.35;coat=1.;if(uCz.x>.5&&uKind<8.5)alb=mix(alb,uPaint2,wrap(vL,vK.y));
+    if(uCz.y>.5){float e=1.-max(dot(N,V),0.);if(uCz.y<1.5){rough=.85;metal=.12;coat=.16;alb*=1.12;}else if(uCz.y<2.5){alb=mix(alb,(alb.gbr*.75+alb.brg*.55)+vec3(.012),smoothstep(.12,.85,e)*.8);metal=.6;}else{alb=mix(vec3(.62,.64,.67),alb*1.5+.05,.55);metal=1.;rough=.10;}}
+    float u=vK.y,z=vL.z,fu=max(fwidth(u),.004),fz=max(fwidth(z),.002);
     if(u<20.){
       float g=0.; // 유리
       g=max(g,bx(u,-9.,2.72,fu)*bx(z,uGls.x+.05,uGls.y-.02,fz));g=max(g,bx(u,-9.,2.55,fu)*bx(z,uGls.z+.03,uGls.w-.03,fz));
@@ -131,8 +146,6 @@ void main(){
       float d0=mix(uGs.x,uGs.y,.02),d1=mix(uGs.x,uGs.y,.66);float ln=bx(u,5.3,9.,fu)*(bx(z,d0-.004+(u-7.)*.012,d0+.004+(u-7.)*.012,fz)+bx(z,d1-.004-(u-7.)*.03,d1+.004-(u-7.)*.03,fz));ln+=bx(u,4.62,4.70,fu)*step(z,uGls.x-.05);alb*=1.-.8*clamp(ln,0.,1.);coat*=1.-.8*clamp(ln,0.,1.);
       // 뒤 휀더 흡기구
       if(uKind<.5){float q=length(vec2((z-.86)/.17,(u-7.55+(z-.86)*2.2)/.75));float a=smoothstep(1.,.9,q);alb=mix(alb,vec3(.008),a);coat*=1.-a;metal*=1.-a;float vt=bx(z,1.52,1.92,fz)*bx(abs(vL.x),.12,.34,fwidth(vL.x))*step(.5,fract((z-1.52)*10.))*step(u,3.);alb=mix(alb,vec3(.006),vt);coat*=1.-vt;}
-      // 줄무늬
-      float st=bx(abs(vL.x),.10,.24,fwidth(vL.x))*step(u,3.4)*step(.5,uPaint2.r+uPaint2.g+uPaint2.b);alb=mix(alb,uPaint2,st*(1.-g)*(1.-rim));
       float sc=smoothstep(.80-.20*vD,.86-.18*vD,vn(vec2(vL.z*2.6+vL.y*1.5,vL.y*46.+vL.x*9.))*.72+.40*vn(vL.zy*5.+vL.x*3.))*smoothstep(.10,.5,vD)*(1.-g)*(1.-rim);alb=mix(alb,vec3(.13,.132,.137),sc*.85);coat*=1.-.6*sc;alb*=1.-.25*vD*(1.-g);
       if(g>.01){alb=mix(alb,vec3(.006,.008,.010),g);metal*=1.-g;rough=mix(rough,.08,g);coat=max(coat,g);
         // 금 간 유리: 앞뒤 충격이 쌓이면 맞은 자리에서 퍼진다
@@ -145,8 +158,15 @@ void main(){
   else if(k<4.5){float dl=vL.x<0.?uDa.x:uDa.z;alb=vec3(.2);em=vec3(.86,.94,1.)*vK.y*uLit*7.*(dl>.8?0.:dl>.55?step(.35,fract(sin(floor(uTime*17.)*7.3)*43.7)):1.);}
   else if(k<5.5){float a=vK.y,r=vK.z;alb=vec3(.022)*(.8+.4*step(.5,fract(a*18.))*(1.-uSpin));rough=.85;}
   else if(k<6.5){ // 휠: 살이 도는 만큼 흐려진다
-    float a=vK.y/6.28318*5.,r=vK.z,rr=r/.27;float w=.13+.10*smoothstep(.9,.3,rr);float sp=smoothstep(w+.03,w,abs(abs(fract(a)-.5)-.13));sp=mix(sp,2.*w*1.15,uSpin);float lip=smoothstep(.88,.92,rr),hub=smoothstep(.30,.24,rr);sp=max(sp,max(lip,hub));
-    float disc=smoothstep(.80,.78,rr)*smoothstep(.36,.40,rr);alb=mix(mix(vec3(.004),vec3(.10,.10,.105),disc*.8),vec3(.52,.53,.55),sp);float cal=step(.78,fract(vK.y/6.28318+.12))*disc*(1.-sp)*(1.-uSpin);alb=mix(alb,uPaint*.6,cal);em+=vec3(1.,.22,.03)*disc*(1.-sp*.8)*uBr*uSpin*.8;metal=.35*sp;rough=.3;coat=.6*sp;em+=vec3(.05,.045,.04)*sp*uNight;}
+    float a=vK.y/6.28318*5.,r=vK.z,rr=r/.27;float w=.13+.10*smoothstep(.9,.3,rr),sp,av=2.*w*1.15,wh=uCz.z,b=vK.y/6.28318;
+    if(wh<.5)sp=smoothstep(w+.03,w,abs(abs(fract(a)-.5)-.13));
+    else if(wh<1.5){sp=smoothstep(.20,.15,abs(fract(b*10.)-.5)*(.55+.6*rr));av=.42;}
+    else if(wh<2.5){sp=1.-smoothstep(.27,.22,abs(fract(b*12.)-.5))*smoothstep(.56,.60,rr)*smoothstep(.78,.74,rr);av=.82;}
+    else if(wh<3.5){float d=abs(fract(a)-.5),f=.20*smoothstep(.42,.88,rr);sp=smoothstep(.115,.075,abs(d-f)*(.6+.5*rr));av=.34;}
+    else if(wh<4.5){sp=max(smoothstep(.15,.10,abs(fract(b*9.+rr*.95)-.5)),smoothstep(.15,.10,abs(fract(b*9.-rr*.95)-.5)));av=.42;}
+    else{sp=smoothstep(.24,.18,abs(fract(b*11.+rr*.62)-.5));av=.44;}
+    sp=mix(sp,av,uSpin);float lip=smoothstep(.88,.92,rr),hub=smoothstep(.30,.24,rr);sp=max(sp,max(lip,hub));
+    float disc=smoothstep(.80,.78,rr)*smoothstep(.36,.40,rr);vec3 wc=uCz.w<.5?vec3(.52,.53,.55):uCz.w<1.5?vec3(.028,.029,.032):vec3(.50,.31,.075);alb=mix(mix(vec3(.004),vec3(.10,.10,.105),disc*.8),wc,sp);float cal=step(.78,fract(vK.y/6.28318+.12))*disc*(1.-sp)*(1.-uSpin);alb=mix(alb,uPaint*.6,cal);em+=vec3(1.,.22,.03)*disc*(1.-sp*.8)*uBr*uSpin*.8;metal=.35*sp;rough=.3;coat=.6*sp;em+=wc*.095*sp*uNight;}
   else if(k<7.5){alb=vec3(.38,.37,.36);metal=1.;rough=.28;em+=vec3(1.,.42,.12)*uNos*.6;}
   else if(k<8.5){vec2 q=vec2((vL.x+.265)/.53,clamp((vL.y-uGs.z)/.115,0.,1.)*.49+.505);alb=texture(uPlate,q).rgb;alb*=alb*.8;em+=alb*.35;}
   else if(k<9.5)em=vec3(1.,.45,.05)*vK.y*2.;
@@ -176,16 +196,21 @@ vec3 crush(vec3 p){
 export function dent(m, x, z, a, mx = 1) { const S = m.H.S, u = m.m.uniforms, f = z < S.z0 * .5, r = z > S.z1 * .5, D = f ? u.uDa.value : r ? u.uDb.value : x > 0 ? u.uDa.value : u.uDb.value, add = (k, q) => { const v = D[k]; if (v < mx) D[k] = Math.min(mx, v + q * a * (1 - v * .45)); }; if (dent.off) return; if (f || r) { add('x', clamp(.35 - x * .75, 0, 1)); add('y', 1 - clamp(Math.abs(x) - .1, 0, .75)); add('z', clamp(.35 + x * .75, 0, 1)); } else add('w', 1); u.uGd.value.set(Math.max(u.uDa.value.x, u.uDa.value.y, u.uDa.value.z), Math.max(u.uDb.value.x, u.uDb.value.y, u.uDb.value.z)); }
 export function mend(m) { const u = m.m.uniforms; u.uDa.value.set(0, 0, 0, 0); u.uDb.value.set(0, 0, 0, 0); u.uGd.value.set(0, 0); u.uBo.value.set(0, 0); }
 const VS = 'in vec3 aN;in vec4 aK;out vec3 vP;out vec3 vN;out vec3 vL;out vec4 vK;' + CRUSH + 'void main(){vec3 q=crush(position);vec4 w=modelMatrix*vec4(q,1.);vP=w.xyz;vN=mat3(modelMatrix)*aN;vL=position;vK=aK;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}';
-export function carMat(o) { const S = o.S; return makeMat({ side: T.DoubleSide, tr: o.ghost, po: o.ghost ? -1 : 0, u: { uOp: { value: o.ghost ? .6 : 0 }, uPaint: { value: new T.Vector3(...o.paint) }, uPaint2: { value: new T.Vector3(...(o.paint2 || [0, 0, 0])) }, uFw: { value: new T.Vector3(0, 0, -1) }, uRd: { value: new T.Vector4(0, 0, 10, 0) }, uRc: { value: new T.Vector4() }, uBr: { value: 0 }, uSpin: { value: 0 }, uBlur: { value: o.blur ?? 0 }, uLit: { value: 1 }, uNos: { value: 0 }, uKind: { value: o.kind }, uDa: { value: new T.Vector4() }, uDb: { value: new T.Vector4() }, uGd: { value: new T.Vector2() }, uBo: { value: new T.Vector2() }, uDz: { value: new T.Vector2(S.z0, S.z1) }, uPlate: { value: o.plate }, uGls: { value: new T.Vector4(...S.gl) }, uGs: { value: new T.Vector4(...S.sg, o.py || 0, 0) } }, vs: VS, fs: FS }); }
+export function carMat(o) { const S = o.S; return makeMat({ side: T.DoubleSide, tr: o.ghost, po: o.ghost ? -1 : 0, u: { uOp: { value: o.ghost ? .6 : 0 }, uPaint: { value: new T.Vector3(...o.paint) }, uPaint2: { value: new T.Vector3(...(o.paint2 || [0, 0, 0])) }, uCz: { value: new T.Vector4() }, uFw: { value: new T.Vector3(0, 0, -1) }, uRd: { value: new T.Vector4(0, 0, 10, 0) }, uRc: { value: new T.Vector4() }, uBr: { value: 0 }, uSpin: { value: 0 }, uBlur: { value: o.blur ?? 0 }, uLit: { value: 1 }, uNos: { value: 0 }, uKind: { value: o.kind }, uDa: { value: new T.Vector4() }, uDb: { value: new T.Vector4() }, uGd: { value: new T.Vector2() }, uBo: { value: new T.Vector2() }, uDz: { value: new T.Vector2(S.z0, S.z1) }, uPlate: { value: o.plate }, uGls: { value: new T.Vector4(...S.gl) }, uGs: { value: new T.Vector4(...S.sg, o.py || 0, 0) } }, vs: VS, fs: FS }); }
 const cache = {}, plates = new Map(), plateOf = t => { let x = plates.get(t); if (!x) { plates.set(t, x = plateTex(t)); if (plates.size > 40) { const k = plates.keys().next().value; plates.get(k).dispose(); plates.delete(k); } } return x; };
+const WING = [undefined, '', 'duck', 'gt', 'roof'];
+/* 차 밑 네온: 차체 윤곽을 따라 바닥에 번지는 빛 */
+let nG = null; function neon(H, c, k) { nG ||= new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); const L = (H.S.z1 - H.S.z0) / 2, m = new T.Mesh(nG, makeMat({ tr: 1, dw: false, po: -7, bl: T.AdditiveBlending, u: { uN: { value: new T.Vector3(...c).multiplyScalar(k) }, uH: { value: new T.Vector2(.86, L - .12) } }, vs: 'out vec2 vQ;void main(){vQ=position.xz*vec2(4.4,8.2);gl_Position=projectionMatrix*modelViewMatrix*vec4(vQ.x,0.,vQ.y,1.);}', fs: 'in vec2 vQ;uniform vec3 uN;uniform vec2 uH;void main(){vec2 d=abs(vQ)-uH;float e=length(max(d,0.))+min(max(d.x,d.y),0.);float g=exp(-max(e,0.)*3.1)*smoothstep(-.75,-.05,e)*smoothstep(2.2,1.93,abs(vQ.x))*smoothstep(4.1,3.7,abs(vQ.y));O=vec4(uN*g*(.35+.65*uNight),0.);}' })); m.position.set(0, .055, (H.S.z0 + H.S.z1) / 2); m.renderOrder = 8; m.frustumCulled = false; return m; }
+/* 꾸민 것을 입힌다. 날개는 모양이 바뀌므로 차를 새로 만들 때만 */
+export function wear(m, L) { const u = m.m.uniforms; u.uCz.value.set(L.wrap | 0, L.fin | 0, (L.wheel | 0) % 8, (L.wheel | 0) >> 3); u.uPaint2.value.set(...(PAINTS[L.wcol | 0] || PAINTS[0])[1]); if (m.neon) { m.g.remove(m.neon); m.neon.material.dispose(); m.neon = null; } const c = NEON[L.neon | 0]; if (c && c[1]) m.g.add(m.neon = neon(m.H, c[1], u.uOp.value > 0 ? .3 : .55)); }
 let gz = null; export function makeCar(id, paint, paint2, plate, blur, opt = {}) {
-  const H = cache[id] || (cache[id] = hero(id)), zb = H.S.z1, yl = H.F.top(zb) - .155, m = carMat({ ghost: opt.ghost, S: H.S, paint, paint2, plate: plateOf(plate), blur, kind: id === 'cop' ? 9 : Math.min(6, ['tora', 'geum', 'volt', 'je', 'hae', 'mae'].concat(id).indexOf(id)), py: yl - .215 });
+  const wg = opt.look && WING[opt.look.wing], ck = wg === undefined || wg === SPEC[id].wing ? id : id + '|' + wg, H = cache[ck] || (cache[ck] = hero(id, wg)), zb = H.S.z1, yl = H.F.top(zb) - .155, m = carMat({ ghost: opt.ghost, S: H.S, paint, paint2, plate: plateOf(plate), blur, kind: id === 'cop' ? 9 : Math.min(6, ['tora', 'geum', 'volt', 'je', 'hae', 'mae'].concat(id).indexOf(id)), py: yl - .215 });
   const g = new T.Group(), body = new T.Group(); g.add(body); const b = new T.Mesh(H.body, m); b.renderOrder = -2; b.frustumCulled = false; body.add(b); const wh = [];
   for (const f of [1, 0]) for (const s of [1, -1]) { const p = new T.Group(), w = new T.Mesh(s > 0 ? H.wR : H.wL, m); w.renderOrder = -2; w.frustumCulled = false; p.position.set(s * (f ? H.trackF : H.track), H.S.R, f ? H.S.zf : H.S.zr); p.add(w); g.add(p); wh.push([p, w, f]); }
   if (opt.ghost) { m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneMinusSrcAlphaFactor; /* 고스트는 속도 흐림을 덜 받게 */
     // 비치는 차: 먼저 깊이만 그려 뒷면이 겹쳐 보이지 않게 한다
     gz ||= makeMat({ side: T.DoubleSide, tr: 1, vs: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fs: 'void main(){O=vec4(0.);}' }); gz.colorWrite = false; b.renderOrder = 91; const z = new T.Mesh(H.body, gz); z.renderOrder = 90; z.frustumCulled = false; body.add(z); for (const [p, w] of wh) { w.renderOrder = 91; const y = new T.Mesh(w.geometry, gz); y.renderOrder = 90; y.frustumCulled = false; w.add(y); } }
-  return { g, body, m, wh, H, id, spin: 0 };
+  const R = { g, body, m, wh, H, id, spin: 0 }; if (opt.look) wear(R, opt.look); return R;
 }
 /* 교통 차량: 적은 면으로, 인스턴스로 그린다 */
 export function trafficGeo(kind) {
