@@ -45,14 +45,14 @@ const FILES = {
 "js/clouds.js": "b87b17802c",
 "js/cops.js": "48d5388500",
 "js/course.js": "367f040133",
-"js/data.js": "07394c7110",
+"js/data.js": "a01ca65c97",
 "js/earcut.min.js": "92faec8913",
 "js/env.js": "b5dbcebebd",
 "js/game.js": "0904897ba0",
 "js/geo.js": "02fc1c3f37",
 "js/glsl.js": "53a6f98eff",
 "js/landmarks.js": "626d64cf6e",
-"js/main.js": "aad5e1a679",
+"js/main.js": "4e79047404",
 "js/post.js": "cf639c6186",
 "js/props.js": "336b237598",
 "js/river.js": "e9cb51eed4",
@@ -65,7 +65,7 @@ const FILES = {
 "manifest.webmanifest": "643de71bc1",
 "pwa.js": "d190aaa8a4"
 };
-const CACHE = 's3am-files', VER = '0.4.1', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
+const CACHE = 's3am-files', VER = '0.4.2', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), todo = []; for (const p in FILES) if (!(await c.match(key(p)))) todo.push(p);
   const one = async () => { for (let p; (p = todo.shift());) { const r = await fetch(ROOT + p, { cache: 'no-cache' }); if (!r.ok) throw new Error(p + ' ' + r.status); await c.put(key(p), r); } };

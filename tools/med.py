@@ -1,7 +1,7 @@
 # lv.py <코스들> <판 수> [차]: 난이도별 등수. 봇 S는 보통 실력, P는 잘하는 사람
 import asyncio,sys,json
 from playwright.async_api import async_playwright
-JS="""async([ci,sk,car,up,lv,mode])=>{const o=T3,G=o.GM,S=o.S,P=o.P;await o.open(ci);S.demo=false;S.mute=true;S.assist=1;S.traf=1;S.lv=lv;const J=S.J;let ends=null;const K={};for(const k of ['end','crash','pop','warn'])K[k]=S.hooks[k];S.hooks.end=f=>{ends=f};S.hooks.crash=S.hooks.pop=S.hooks.warn=()=>{};G.start({car,race:mode==='r',auto:false,up});S.cd=.02;
+JS="""async([ci,sk,car,up,lv,mode])=>{const o=T3,G=o.GM,S=o.S,P=o.P;await o.open(ci);S.demo=false;S.mute=true;S.assist=0;S.traf=1;S.lv=lv;const J=S.J;let ends=null;const K={};for(const k of ['end','crash','pop','warn'])K[k]=S.hooks[k];S.hooks.end=f=>{ends=f};S.hooks.crash=S.hooks.pop=S.hooks.warn=()=>{};G.start({car,race:mode==='r',auto:false,up});S.cd=.02;
  const LAG=sk?6:10,NZ=sk?.05:.12,R=()=>Math.random();let t=0,lag=[],tum=0,seen=null,go=0,vs=0,n=0,dv=0;const led=[];
  while(!ends&&t<420){const dt=1/60;t+=dt;const la=P.v*(sk?.48:.55)+9,a=o.CO.at(J,P.s+la);let want=J.two?a.h*.45:0,foe=null;const L=a.h-1.5;
   for(const r of G.riv){const g=r.s-P.s;if(!r.fly&&g>4&&g<(sk?55:26)&&(!foe||g<foe.s-P.s))foe=r;}
@@ -21,7 +21,7 @@ async def main():
             o=[]
             for car,up in (('tora',None),('je',[2,2,2,1]),('mae',[4,4,4,4])):
                 T=[]
-                for _ in range(4):
+                for _ in range(3):
                     r=await pg.evaluate(JS,[ci,1,car,up,1,'t']);T.append(r['t'])
                 o.append(sorted(T))
             print('ABCDEFG'[ci],o,flush=True)
