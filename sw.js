@@ -2,7 +2,6 @@
    FILES는 tools/pwa.py가 채운다: 파일 경로와 내용 지문. 새 판에서는 지문이 바뀐 파일만 다시 받는다.
    새 파일을 모두 받은 뒤에야 새 판으로 바뀌므로 옛 파일과 새 파일이 섞이지 않는다. */
 const FILES = {
-"data/aaronk.mp4": "3b70949cb4",
 "data/city.txt": "0a6873357e",
 "data/courses.json": "44dc6516a5",
 "data/landmarks.json": "c877168df5",
@@ -40,13 +39,13 @@ const FILES = {
 "icons/icon-192.png": "e00194fdca",
 "icons/icon-512.png": "972a74e097",
 "icons/icon-maskable-512.png": "2a5c76ec69",
-"index.html": "b9f85cdcb7",
+"index.html": "c3f70d229e",
 "js/audio.js": "060e9c2c30",
 "js/carmodel.js": "6c3765cb0f",
 "js/clouds.js": "a704be4f53",
 "js/cops.js": "38dd1c8ebf",
 "js/course.js": "22864e5ce2",
-"js/data.js": "9a22fe6db9",
+"js/data.js": "6ece8a2304",
 "js/earcut.min.js": "92faec8913",
 "js/env.js": "b5dbcebebd",
 "js/game.js": "8431ba94e8",
@@ -68,7 +67,7 @@ const FILES = {
 "manifest.webmanifest": "a38457f77f",
 "pwa.js": "3e646c96cd"
 };
-const CACHE = 's3am-files', VER = '0.9', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
+const CACHE = 's3am-files', VER = '0.9.1', ROOT = new URL('./', self.registration.scope).href, key = p => ROOT + p + '?h=' + FILES[p];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE), todo = []; for (const p in FILES) if (!(await c.match(key(p)))) todo.push(p);
   const one = async () => { for (let p; (p = todo.shift());) { const r = await fetch(ROOT + p, { cache: 'no-cache' }); if (!r.ok) throw new Error(p + ' ' + r.status); await c.put(key(p), r); } };
